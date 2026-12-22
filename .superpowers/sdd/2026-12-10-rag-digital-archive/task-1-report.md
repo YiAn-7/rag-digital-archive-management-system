@@ -2,7 +2,7 @@
 
 ## 状态
 
-Task 1 工程骨架已实现。后端测试通过并生成 JaCoCo 报告。前端构建、Vitest coverage 和 Compose config 受现有 Node/Docker 工具链限制，未验证通过。
+Task 1 工程骨架已实现。后端测试通过并生成 JaCoCo 报告。首轮检查时的 Node/Docker 限制及本轮修复验证记录在后文 Review Fix Round 1 中。
 
 ## 实现文件
 
@@ -81,3 +81,113 @@ Compose YAML 尚未由 Docker Compose CLI 验证。
 `chore: scaffold local archive rag application`。短 SHA 在提交后回填。
 
 Commit created: 888cd9e chore: scaffold local archive rag application.
+
+## Review Fix Round 1 (2026-12-23)
+
+### Changes made
+
+- Added `frontend/vite.config.ts` development proxy `/api` → `http://localhost:8080` with `changeOrigin: true`, matching the relative health URL in `App.vue`.
+- Added `frontend/viteProxy.test.ts`, a Vite configuration regression test. Added the Node Vitest environment directive because loading esbuild under jsdom produced an unrelated cross-realm `TextEncoder` invariant failure.
+- Added a failed-API component test in `frontend/src/App.test.ts` and a `frontend/src/main.test.ts` mount test. Added an 80% floor for frontend statement, branch, function, and line coverage. Set TypeScript `skipLibCheck` to avoid errors in Element Plus/VueUse dependency declarations while retaining strict checking of project source.
+- Set MinIO root defaults to the documented `minioadmin` / `minioadmin` local pair. Set Milvus v2.4.15 `MINIO_ACCESS_KEY_ID` and `MINIO_SECRET_ACCESS_KEY` from the same environment variables used by MinIO. Milvus v2.4.15 `configs/milvus.yaml` documents both environment key names and its default pair.
+- Added MinIO `--console-address :9001`; retained localhost host mapping `127.0.0.1:9001:9001`.
+
+### RED/GREEN evidence
+
+After adding the proxy regression test but before changing the Vite config, command `pnpm exec vitest run viteProxy.test.ts` failed as expected:
+
+```text
+FAIL viteProxy.test.ts > Vite development API routing > proxies the health API to the local Spring Boot server
+AssertionError: expected undefined to match object { …(2) }
+Expected target: http://localhost:8080
+Expected changeOrigin: true
+Received: undefined
+Test Files  1 failed (1)
+Tests  1 failed (1)
+```
+
+After adding the proxy configuration, the same command passed:
+
+```text
+✓ viteProxy.test.ts (1 test)
+Test Files  1 passed (1)
+Tests  1 passed (1)
+```
+
+The historical first-round note remains accurate: the original implementation was not preceded by RED tests. This fix round does include RED/GREEN evidence for the routing regression.
+
+### Validation commands and outputs
+
+Bundled runtime `node.exe` v24.24.0 was prepended to PATH. pnpm was v11.25.0. pnpm store was directed to `D:\pnpm-store-archive-rag`. `pnpm approve-builds esbuild vue-demi` approved the required local package build scripts, then `pnpm --store-dir D:\pnpm-store-archive-rag install` completed successfully.
+
+`cd frontend; pnpm run test`:
+
+```text
+Test Files  3 passed (3)
+Tests  4 passed (4)
+```
+
+`cd frontend; pnpm run test:coverage`:
+
+```text
+Test Files  3 passed (3)
+Tests  4 passed (4)
+All files | 100 | 100 | 100 | 100
+App.vue   | 100 | 100 | 100 | 100
+main.ts   | 100 | 100 | 100 | 100
+```
+
+The four percentages are statements, branches, functions, and lines. All exceed the configured 80% thresholds.
+
+`cd frontend; pnpm run build`:
+
+```text
+> vue-tsc --noEmit && vite build
+✓ 1469 modules transformed.
+dist/index.html                   0.36 kB │ gzip:   0.30 kB
+dist/assets/index-BNuKyElT.css  326.59 kB │ gzip:  44.79 kB
+dist/assets/index-BFV8f7Tf.js   935.11 kB │ gzip: 307.86 kB
+✓ built in 6.85s
+```
+
+Vite emits a warning that the minified JavaScript chunk is larger than 500 kB. Build completed successfully.
+
+`cd backend; mvn test`:
+
+```text
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+`cd backend; mvn verify`:
+
+```text
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+Official standalone Docker Compose binary was downloaded to `D:\tools\archive-rag\docker-compose.exe` from the Docker Compose GitHub release `v5.8.1`. Its SHA256 matched the official `.sha256` asset: `7a0e8c884521adfb5dbf7c6250f89172cd7f5cb68ce284c401cc3fe1a116f988`. `docker-compose.exe version` output `Docker Compose version v5.8.1`.
+
+`D:\tools\archive-rag\docker-compose.exe -f deploy/compose.yaml config` exited 0 and emitted the resolved service config. It confirmed MinIO command args include `--console-address` and `:9001`, the published port is `9001`, and default Milvus credentials resolve to `minioadmin` for both fields.
+
+A second config validation set placeholder `MINIO_ROOT_USER=review-local-user` and `MINIO_ROOT_PASSWORD=review-local-password`. Filtered output was:
+
+```text
+MINIO_ACCESS_KEY_ID: review-local-user
+MINIO_SECRET_ACCESS_KEY: review-local-password
+- :9001
+MINIO_ROOT_PASSWORD: review-local-password
+MINIO_ROOT_USER: review-local-user
+published: "9001"
+```
+
+The environment variables were cleared after this validation. No Docker daemon was available, so service containers were not started.
+
+### Remaining concerns
+
+The UI build still reports a large JavaScript bundle warning from Element Plus. Compose syntax, environment interpolation, console command, port mapping, and credential alignment are validated. Runtime availability of Docker services remains unverified because Docker Desktop/daemon is absent. Strict pre-implementation RED evidence is still missing for the original task implementation, as recorded above.
+
+Fixes committed separately after the original Task 1 commits.
+
+Fix commit subject: `fix: verify archive rag frontend and milvus setup`. The final local short SHA is recorded by Git.
+

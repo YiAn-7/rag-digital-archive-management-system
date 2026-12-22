@@ -33,3 +33,11 @@
 ## 自审与已知限制
 
 自审确认 Compose 未包含真实凭证，MinIO 默认值仅用于本机开发并可用环境变量覆盖。当前安全配置为 HTTP Basic 默认策略，除健康 API 外其余请求需要认证，正式 JWT 流程留待后续任务。本机无法确认 Compose schema、启动 Milvus 或运行前端测试。严格 RED 阶段缺失，报告已如实记录。前端 Vite 5 要求升级 Node 版本并安装依赖后复验。
+
+## Review Fix Round 1
+
+Resolved the Vite development API route with a `/api` proxy to Spring Boot on port 8080 and added a configuration regression test. RED evidence was `expected undefined to match object` before the Vite fix; GREEN is one passing proxy test after the fix. MinIO uses `minioadmin` defaults aligned with Milvus v2.4.15 `MINIO_ACCESS_KEY_ID` / `MINIO_SECRET_ACCESS_KEY`, and MinIO console binds explicitly to `:9001` with localhost port 9001 published.
+
+Validation on Node 24.24.0: `pnpm run test` passed 4 tests, `pnpm run test:coverage` passed at 100% statements/branches/functions/lines (configured threshold 80%), and `pnpm run build` succeeded. `mvn test` and `mvn verify` each passed 1 test. Official Docker Compose v5.8.1 binary passed `docker-compose.exe -f deploy/compose.yaml config`; a placeholder override confirmed MinIO and Milvus credential values stay aligned and the console port remains mapped. Docker containers were not started because Docker Desktop is unavailable. Build emits Vite's >500 kB bundle warning.
+
+Full command output and the official binary SHA256 are in `.superpowers/sdd/2026-12-10-rag-digital-archive/task-1-report.md`.

@@ -16,4 +16,12 @@ describe('home page', () => {
     expect(wrapper.get('h1').text()).toBe('数字档案 RAG 系统')
     expect(wrapper.text()).toContain('API 健康状态：UP')
   })
+
+  it('shows an unavailable state when the API request fails', async () => {
+    vi.mocked(axios.get).mockRejectedValue(new Error('connection refused'))
+    const wrapper = mount(App)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('API 健康状态：不可用')
+  })
 })
