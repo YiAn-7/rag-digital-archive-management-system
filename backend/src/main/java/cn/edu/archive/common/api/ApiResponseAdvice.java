@@ -13,7 +13,7 @@ import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
-@RestControllerAdvice
+@RestControllerAdvice(basePackages = "cn.edu.archive")
 public class ApiResponseAdvice implements ResponseBodyAdvice<Object> {
     private final ObjectMapper mapper;
 
@@ -29,7 +29,7 @@ public class ApiResponseAdvice implements ResponseBodyAdvice<Object> {
             Class<? extends HttpMessageConverter<?>> converterType, ServerHttpRequest request,
             ServerHttpResponse response) {
         String path = request.getURI().getPath();
-        if (!path.startsWith("/api/") || path.equals("/api/v1/health") || body instanceof ApiResponse<?>) {
+        if (path.equals("/api/v1/health") || body instanceof ApiResponse<?>) {
             return body;
         }
         var servletRequest = ((ServletServerHttpRequest) request).getServletRequest();

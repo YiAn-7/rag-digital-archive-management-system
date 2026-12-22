@@ -6,7 +6,7 @@ V1 创建 `sys_department`、`sys_user`、`sys_role`、`sys_permission`、`sys_u
 
 `password_hash` 的 SQL CHECK 校验 60 字符 BCrypt 存储格式，拒绝明显明文。实际编码、成本策略和密码验证由 Task 3 的 BCryptPasswordEncoder 实现。数据库格式检查无法证明内容确由密码编码器生成。
 
-正常 `/api/` JSON 与文本响应由 advice 包装为 `ApiResponse<T>(code, message, data, traceId)`。错误使用相同四个字段，`data` 为 null。字符串 `code` 是当前模块选择的稳定接口编码。保持 Task 1 的健康检查兼容例外，`GET /api/v1/health` 继续返回 `{"status":"UP"}`。
+应用控制器包 `cn.edu.archive` 的 REST JSON 与文本响应由 advice 包装为 `ApiResponse<T>(code, message, data, traceId)`。错误使用相同四个字段，`data` 为 null。字符串 `code` 是当前模块选择的稳定接口编码。advice 通过控制器包限定作用域，Actuator 等框架操作端点沿用其标准契约。应用 REST 保持 Task 1 的健康检查兼容例外，`GET /api/v1/health` 继续返回 `{"status":"UP"}`。
 
 | HTTP | code | 场景 |
 | --- | --- | --- |
@@ -41,11 +41,11 @@ V1 创建 `sys_department`、`sys_user`、`sys_role`、`sys_permission`、`sys_u
 在仓库根目录的同一个 PowerShell 会话执行下列命令。
 
 ```powershell
-& .\scripts\test-mysql.ps1 -Action Start
 $env:MAVEN_OPTS='-Djava.io.tmpdir=D:/archive-rag-mysql-test/tmp'
 $env:AI_CHAT_PROVIDER='none'
 $env:AI_EMBEDDING_PROVIDER='none'
 try {
+    & .\scripts\test-mysql.ps1 -Action Start
     mvn -B -f backend/pom.xml `
         '-Dmaven.repo.local=D:/maven/repository' `
         '-Djava.io.tmpdir=D:/archive-rag-mysql-test/tmp' clean verify
@@ -55,7 +55,7 @@ try {
 }
 ```
 
-脚本设置 `TEMP`、`TMP`、`MYSQL_TEST_URL`、`MYSQL_TEST_USER` 和 `MYSQL_TEST_PASSWORD`。专用测试实例使用空密码 root，仅监听 localhost，供创建和删除随机 `archive_test_<UUID>` schema。每个集成测试在 finally 删除自己的 schema。默认目录为 `D:\archive-rag-mysql-test`，可通过 `-WorkRoot` 指定新的 D 盘目录。端口与安装目录分别通过 `-Port`、`-MySqlHome` 配置。启动与停止必须使用同一组参数。
+脚本设置 `TEMP`、`TMP`、`MYSQL_TEST_URL`、`MYSQL_TEST_USER` 和 `MYSQL_TEST_PASSWORD`。专用测试实例使用空密码 root，仅监听 localhost，供创建和删除随机 `archive_test_<UUID>` schema。每个集成测试在 finally 删除自己的 schema。默认目录为 `D:\archive-rag-mysql-test`，可通过 `-WorkRoot` 指定新的 D 盘目录。端口与安装目录分别通过 `-Port`、`-MySqlHome` 配置。启动与停止必须使用同一组参数。启动失败会尝试对经 PID、路径和端口识别的专用进程执行正常关闭，并核对进程退出及监听释放。无法确认清理时，错误明确列出剩余 PID、端口状态、日志路径和重试 Stop 的操作。停止成功消息在确认进程退出和监听释放后输出。启动和关闭等待可分别通过 `-StartupTimeoutSeconds`、`-ShutdownTimeoutSeconds` 配置。
 
 数据库测试没有 skip 分支，缺少 `MYSQL_TEST_URL` 会明确失败。后续任务可复用脚本、环境变量与随机 schema 方案。已有 datadir 缺少专用标记、端口占用或停止目标不匹配时脚本报错，保留诊断文件。
 
@@ -72,12 +72,12 @@ HTTP 契约先写，执行 `mvn -B -f backend/pom.xml '-Dmaven.repo.local=D:/mav
 | 测试类 | 数量 | 失败 | 错误 | 跳过 |
 | --- | --- | --- | --- | --- |
 | ArchiveApplicationTest | 1 | 0 | 0 | 0 |
-| ApiContractTest | 19 | 0 | 0 | 0 |
+| ApiContractTest | 21 | 0 | 0 | 0 |
 | DatabaseMigrationTest | 1 | 0 | 0 | 0 |
 | LocalConfigurationTest | 1 | 0 | 0 | 0 |
-| 合计 | 22 | 0 | 0 | 0 |
+| 合计 | 24 | 0 | 0 | 0 |
 
-构建输出为 `BUILD SUCCESS`，耗时 42.076 秒，完成时间为本机日志的 `2026-12-23T05:46:55+08:00`。Flyway 首次迁移、重复迁移与 validate 均通过。约束测试检查 MySQL 错误码 1062、1451、1452、3819，覆盖唯一键、外键限制和 CHECK。local 集成测试以正常自动配置启动临时 HTTP 服务器与连接池，确认 Flyway 到达 V1 后关闭上下文。
+构建输出为 `BUILD SUCCESS`，耗时 36.846 秒，完成时间为本机日志的 `2026-12-23T05:57:27+08:00`。Flyway 首次迁移、重复迁移与 validate 均通过。约束测试检查 MySQL 错误码 1062、1451、1452、3819，覆盖唯一键、外键限制和 CHECK。local 集成测试以正常自动配置启动临时 HTTP 服务器与连接池，确认 Flyway 到达 V1 后关闭上下文。
 
 ## 覆盖率与证据
 
@@ -86,9 +86,9 @@ JaCoCo 0.8.12 对全部 8 个生产类统计，未配置排除项。Maven verify
 | 指标 | 覆盖 | 未覆盖 | 比例 |
 | --- | --- | --- | --- |
 | LINE | 78 | 4 | 95.12% |
-| BRANCH | 22 | 1 | 95.65% |
+| BRANCH | 20 | 1 | 95.24% |
 
-报告位于 `backend/target/site/jacoco/index.html` 和 `jacoco.xml`。未覆盖内容包括 main 直接入口、响应序列化失败的 catch，以及 MVC 内部异常的一个 5xx 分支。500 固定消息和敏感内容隔离通过真实 MVC 请求验证。
+报告位于 `backend/target/site/jacoco/index.html` 和 `jacoco.xml`。未覆盖内容包括 main 直接入口、响应序列化失败的 catch，以及 MVC 内部异常的一个 5xx 分支。安全配置中的 `accessDeniedHandler` lambda 也尚未执行，已有 403 请求覆盖 MVC 方法权限拒绝后的 advice。该 lambda 与配置注册语句共享源码行，方法级缺口不会单独增加未覆盖源码行。500 固定消息和敏感内容隔离通过真实 MVC 请求验证。
 
 原始证据保留在 D 盘。
 
@@ -107,3 +107,31 @@ JaCoCo 0.8.12 对全部 8 个生产类统计，未配置排除项。Maven verify
 ## 当前限制
 
 Redis、Milvus 的网络连通性和模型服务商调用留待相应模块。运行环境仍输出继承依赖的 commons-logging 提示、JVM CDS 提示及 Spring 的开发认证提示。后续迁移应新增 V2 等文件，已应用的 V1 保持校验和稳定。
+
+## Review 修正第 1 轮
+
+基于 `40d27a9` 处理三条审查意见。响应 advice 改为应用控制器包作用域，删除 `/api/` 前缀判断。`/outside-contract` 回归验证精确的 code、message、data、traceId 四字段，操作端点回归验证 Actuator 的标准响应。
+
+原生 MySQL 脚本停止时核对进程终止及监听释放，超时明确失败。缺少 PID 文件但仍有进程或监听时也明确失败。启动超时会对已识别的专用进程尝试正常关闭，并报告已验证的清理结果或剩余 PID、端口及操作指引。示例把 Start 放入 try/finally 内。脚本始终核对可执行文件、PID、datadir 与端口，清理使用正常 MySQL shutdown。
+
+覆盖率说明补充 `accessDeniedHandler` lambda 的方法级缺口。现有方法权限 403 测试覆盖 MVC advice，配置的过滤器 403 handler 留有单独执行缺口。
+
+非 `/api/` 回归先产生 1 个失败、0 个错误、0 个跳过。生命周期回归先复现缺少 PID 且端口占用时仍输出停止成功的问题。修正后的 covering 命令如下。
+
+```powershell
+mvn -B -f backend/pom.xml `
+    '-Dmaven.repo.local=D:/maven/repository' `
+    '-Djava.io.tmpdir=D:/archive-rag-mysql-test/tmp' '-Dtest=ApiContractTest' test
+& .\scripts\test-mysql-lifecycle.Tests.ps1
+```
+
+HTTP covering 结果为 21 个测试全部通过。脚本结果为 `Lifecycle failure checks passed 4/4.`，包含缺失 PID 的占用端口、指向当前测试进程的错误 PID、启动端口占用及真实 MySQL 的零等待启动超时。最后一项输出 `Startup failed (MySQL readiness timed out after 0s.). Isolated process termination and listener release verified.`，再次 Stop 也确认进程及监听释放。
+
+修正后仅执行一次完整 `clean verify`，得到本报告当前表格的 24 个测试与 78/82 行、20/21 分支覆盖结果。完整输出包含 `All coverage checks have been met.` 和 `BUILD SUCCESS`。最终停止输出 `Stopped isolated MySQL. Process termination and listener release verified.`。
+
+本轮原始证据保留在 `D:\archive-rag-task2`。
+
+- `fix1-red-envelope.log`、`fix1-red-lifecycle.log`
+- `fix1-green-api.log`、`fix1-green-lifecycle.log`
+- `fix1-script-start.log`、`fix1-full-verify.log`
+- `fix1-fixture-cleanup.log`、`fix1-final-stop.log`

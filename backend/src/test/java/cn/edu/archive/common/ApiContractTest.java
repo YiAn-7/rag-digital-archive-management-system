@@ -49,7 +49,8 @@ class ApiContractTest {
     @Test void invalidBasicCredentialsUseSafeEnvelope() throws Exception {
         mvc.perform(get("/api/v1/contract/success").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic("no-such-user", "synthetic-secret")))
             .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
-    }    @Test void deniedRequestUsesSafeEnvelope() throws Exception {
+    }
+    @Test void deniedRequestUsesSafeEnvelope() throws Exception {
         mvc.perform(get("/api/v1/contract/admin").with(user("synthetic").roles("EMPLOYEE")))
             .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
     }
@@ -92,10 +93,20 @@ class ApiContractTest {
             .andExpect(jsonPath("$.data").value("ready"));
         mvc.perform(get("/api/v1/contract/explicit").with(user("synthetic")))
             .andExpect(status().isOk()).andExpect(jsonPath("$.data").value("ready"));
-        mvc.perform(get("/outside-contract").with(user("synthetic")))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.value").value("outside")).andExpect(jsonPath("$.code").doesNotExist());
+
     }
-    @Test void validatedPayloadIsEnveloped() throws Exception {
+    @Test void applicationRestOutsideApiUsesFourFieldEnvelope() throws Exception {
+        mvc.perform(get("/outside-contract").with(user("synthetic")).header("X-Trace-Id", "additional-123"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$", org.hamcrest.Matchers.aMapWithSize(4)))
+            .andExpect(jsonPath("$.code").value("OK")).andExpect(jsonPath("$.message").value("Success"))
+            .andExpect(jsonPath("$.data.value").value("outside"))
+            .andExpect(jsonPath("$.traceId").value("additional-123"));
+    }
+    @Test void operationalEndpointRetainsItsContract() throws Exception {
+        mvc.perform(get("/actuator").with(user("synthetic")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$._links.self.href").exists())
+            .andExpect(jsonPath("$.code").doesNotExist());
+    }    @Test void validatedPayloadIsEnveloped() throws Exception {
         mvc.perform(post("/api/v1/contract/validate").with(user("synthetic")).contentType("application/json").content("{\"name\":\"synthetic\"}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.name").value("synthetic"));
     }
