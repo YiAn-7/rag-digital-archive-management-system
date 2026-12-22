@@ -24,6 +24,9 @@
 - 大模型不能审批、授予权限或修改正式档案及生命周期状态。
 - API 密钥仅从本地环境配置读取，不进入 Git。
 - 压测模拟 20 个并发用户，并分开记录系统处理耗时与在线模型等待耗时。
+- 每个任务代表一个可交付模块；实施说明写入 `docs/module-reports/task-N-<module>.md`，包括功能边界、变更摘要、测试命令/结果、覆盖率和已知限制。
+- 每个模块在本地测试通过并完成互相 review 后才推送 GitHub；后端模块 JaCoCo 行/分支覆盖率至少 80%，安全授权与借阅状态机核心分支至少 90%；前端模块 Vitest 行/分支/函数覆盖率至少 80%。
+- GitHub remote 未配置或仓库目标未确认时，先保留已审查的本地提交，禁止推到猜测的仓库。
 
 ---
 
@@ -66,6 +69,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `backend/pom.xml`
 - Create: `backend/src/main/java/cn/edu/archive/ArchiveApplication.java`
 - Create: `backend/src/test/java/cn/edu/archive/ArchiveApplicationTest.java`
+- Create: `docs/module-reports/task-1-foundation.md`
 - Create: `frontend/package.json`
 - Create: `frontend/vite.config.ts`
 - Create: `frontend/vitest.config.ts`
@@ -83,6 +87,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 在 Compose 中声明 Redis 7 和 Milvus standalone 所需服务、持久化卷、健康检查和 localhost 端口；不在 YAML 中写真实凭证。
 - [ ] 建立 `.gitignore`，忽略 `.env`、IDE 文件、`node_modules`、构建目录、上传档案目录和本地日志。
 - [ ] 运行 `cd backend; mvn test`、`cd frontend; npm run build` 和 `docker compose -f deploy/compose.yaml config`。
+- [ ] 运行 JaCoCo 与 Vitest coverage 报告，满足当前任务模块门槛；将目的、改动、测试命令/结果、覆盖率、运行方式和已知限制写入 `docs/module-reports/task-1-foundation.md`。
 - [ ] 提交 `chore: scaffold local archive rag application`。
 
 ### Task 2: 建立数据库迁移、统一错误响应和基础配置
@@ -95,6 +100,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `backend/src/main/java/cn/edu/archive/common/error/GlobalExceptionHandler.java`
 - Create: `backend/src/test/java/cn/edu/archive/common/DatabaseMigrationTest.java`
 - Create: `.env.example`
+- Create: `docs/module-reports/task-2-database-api-contract.md`
 
 **Interfaces:** 所有 REST 响应外层使用 `ApiResponse<T>(code, message, data, traceId)`；配置只引用环境变量。
 
@@ -103,6 +109,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 实现 API 响应类型和全局校验/业务异常映射；请求字段校验失败返回 400，未登录返回 401，未授权返回 403。
 - [ ] 建立本地配置变量：MySQL URL/用户名/密码、Redis 地址、Milvus 地址、DeepSeek Base URL/API Key/模型名、Embedding Base URL/API Key/模型名、文件根目录。
 - [ ] 确认 `.env.example` 仅含空值或示例值，禁止复制真实 Key；运行迁移测试和后端测试。
+- [ ] 生成 JaCoCo 报告并确认当前模块行/分支覆盖率达标；写入模块说明和测试结果到 `docs/module-reports/task-2-database-api-contract.md`。
 - [ ] 提交 `feat: add database migrations and api error contract`。
 
 ### Task 3: 实现登录认证和四类角色权限
@@ -120,6 +127,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `frontend/src/stores/auth.ts`
 - Create: `frontend/src/views/LoginView.vue`
 - Create: `frontend/src/router/index.ts`
+- Create: `docs/module-reports/task-3-auth-and-roles.md`
 
 **Interfaces:** `POST /api/v1/auth/login` 输入 `{username,password}`，返回 `{accessToken, expiresAt, user:{id,name,departmentId,roles}}`；`GET /api/v1/auth/me` 返回当前用户档案。
 
@@ -128,6 +136,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 实现 `EMPLOYEE`、`DEPARTMENT_LEADER`、`ARCHIVE_ADMIN`、`SYSTEM_ADMIN` 权限标识，并加最小模拟账号种子数据和首次启动改密说明。
 - [ ] 前端实现登录表单、token 存储、401 清理和路由守卫；不在浏览器存模型 API Key。
 - [ ] 运行认证及路由测试，验证普通员工不能调用管理接口。
+- [ ] 认证与角色控制行覆盖率至少 80%、分支覆盖率至少 90%；前端 Auth 模块行/分支/函数覆盖率至少 80%；将结果和行为说明写入 `docs/module-reports/task-3-auth-and-roles.md`。
 - [ ] 提交 `feat: add jwt login and role-based authorization`。
 
 ### Task 4: 实现档案建档、文件安全存储和版本审核
@@ -145,6 +154,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `frontend/src/views/archive/ArchiveListView.vue`
 - Create: `frontend/src/views/archive/ArchiveEditorView.vue`
 - Create: `frontend/src/views/archive/ArchiveDetailView.vue`
+- Create: `docs/module-reports/task-4-archive-version.md`
 
 **Interfaces:** `POST /api/v1/archives` 建草稿；`POST /api/v1/archives/{id}/versions` 上传版本；`POST /api/v1/archives/{id}/submit-review` 提交审核；`POST /api/v1/archives/{id}/approve` 发布版本；`GET /api/v1/archives` 返回分页目录和可见元数据。
 
@@ -154,6 +164,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 实现草稿、待审核、可用、维护中和归档状态迁移；新版本待审核时保留旧当前版本，审批成功后在事务中切换 currentVersionId。
 - [ ] 实现目录、详情、建档编辑和版本时间线页面；目录可显示基本元数据，不返回正文内容或存储物理路径。
 - [ ] 运行档案服务单元测试和 API 集成测试。
+- [ ] 档案生命周期模块行/分支覆盖率至少 80%；写明审核/版本切换行为、测试结果和未支持格式到 `docs/module-reports/task-4-archive-version.md`。
 - [ ] 提交 `feat: add archive metadata and version lifecycle`。
 
 ### Task 5: 实现双环节借阅、授权期限和访问校验
@@ -170,6 +181,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `frontend/src/views/loan/MyLoansView.vue`
 - Create: `frontend/src/views/loan/ApprovalInboxView.vue`
 - Create: `frontend/src/views/loan/GrantForm.vue`
+- Create: `docs/module-reports/task-5-loan-access.md`
 
 **Interfaces:** `ArchiveAccessService.canRead(userId,archiveId,versionId,instant)` 返回布尔值和拒绝原因；`POST /api/v1/loans` 创建申请；负责人 `/leader-decision` 通过/驳回；档案管理员 `/grant` 指定期限或 `/reject`；员工 `/return`；`POST /api/v1/loans/{id}/renewal` 申请续借。
 
@@ -179,6 +191,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 实现 `ArchiveAccessService`，用 MySQL 检查 user、archive、grant、有效期、撤销和档案可用状态；正文预览/下载 API 调用此服务。
 - [ ] 建立员工申请/记录页和负责人、档案管理员待办页；界面显示当前审批环节、处理人、意见和有效期限。
 - [ ] 验证普通员工不能审批，负责人不能审批其他部门申请，档案管理员不能跳过负责人环节。
+- [ ] 借阅状态机和档案访问授权关键分支覆盖率至少 90%，其余行覆盖率至少 80%；写入双环节流程、测试输出和授权规则说明到 `docs/module-reports/task-5-loan-access.md`。
 - [ ] 提交 `feat: add two-stage loan workflow and archive grants`。
 
 ### Task 6: 建立文档解析、位置映射和异步索引任务
@@ -194,6 +207,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `backend/src/test/java/cn/edu/archive/rag/DocumentParserTest.java`
 - Create: `backend/src/test/java/cn/edu/archive/rag/DocumentChunkerTest.java`
 - Create: `backend/src/test/java/cn/edu/archive/rag/DocumentFixtureFactory.java`
+- Create: `docs/module-reports/task-6-document-processing.md`
 
 **Interfaces:** `DocumentParser.parse(Path)` 返回 `ParsedDocument(List<ParsedBlock>)`，block 含 `text,pageNumber,paragraphNumber`；`DocumentChunker.chunk(ParsedDocument)` 返回有序 `TextChunk(text,chunkIndex,pageNumber,paragraphStart,paragraphEnd,contentHash)`。
 
@@ -203,6 +217,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 建立 rag_index_job、rag_chunk_metadata 表；任务记录 PENDING/RUNNING/SUCCEEDED/FAILED、版本、重试次数和错误摘要。
 - [ ] 使用有界线程池执行任务；同一 archiveVersion 同时只有一个活跃索引任务；任务失败可人工重试。
 - [ ] 运行解析器和切片器测试，不在测试日志输出文档正文或 Key。
+- [ ] 解析和切片生产代码行/分支覆盖率至少 80%；写入支持格式、位置映射、测试和边界说明到 `docs/module-reports/task-6-document-processing.md`。
 - [ ] 提交 `feat: add document parsing and traceable chunking`。
 
 ### Task 7: 接入在线 Embedding 和 Milvus 索引
@@ -216,6 +231,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `backend/src/test/java/cn/edu/archive/rag/IndexPipelineTest.java`
 - Create: `scripts/check-dependencies.ps1`
 - Modify: `deploy/compose.yaml`
+- Create: `docs/module-reports/task-7-vector-indexing.md`
 
 **Interfaces:** `EmbeddingClient.embed(List<String>)` 返回 `List<float[]>`，向量维度必须固定并配置；`VectorStore.upsert(List<VectorRecord>)`、`search(queryVector,filter,topK)`、`deleteByVersion(versionId)`；`VectorRecord` 带 archiveId、versionId、chunkId、position、modelId。
 
@@ -225,6 +241,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 将解析、切片、Embedding、向量写入包装进 IndexPipeline；全部成功后更新索引状态。
 - [ ] 用真实服务做可选 smoke test，默认 CI 使用 fake，不要求每次构建消耗线上额度。
 - [ ] 运行后端全部测试和依赖健康检查脚本。
+- [ ] 向量索引模块行/分支覆盖率至少 80%；写入 provider 配置、索引状态、失败重试和覆盖率说明到 `docs/module-reports/task-7-vector-indexing.md`。
 - [ ] 提交 `feat: index archive chunks in milvus`。
 
 ### Task 8: 实现安全检索和带引用的 RAG 问答
@@ -243,6 +260,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `frontend/src/api/rag.ts`
 - Create: `frontend/src/views/rag/AskView.vue`
 - Create: `frontend/src/components/rag/CitationCard.vue`
+- Create: `docs/module-reports/task-8-secure-rag.md`
 
 **Interfaces:** `POST /api/v1/rag/ask` 输入 `{question,archiveIds?,versionId?}`；响应 `{answer,refused,citations:[{archiveId,archiveName,versionId,versionLabel,quote,pageNumber,paragraphStart,paragraphEnd,chunkId}],traceId}`。未指定 archiveIds 时只在用户有效授权集内检索。
 
@@ -254,6 +272,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 将问题、回答、模型名、耗时、拒答标记和引用记录入库；禁止记录 API Key。
 - [ ] 前端展示回答、拒答状态、引用原文位置和权限/模型错误的用户提示。
 - [ ] 运行授权、提示注入、引用和模型 fake 测试；通过后再做一次真实模型 smoke test。
+- [ ] 检索授权及回答拒答关键分支覆盖率至少 90%，RAG 服务行覆盖率至少 80%，前端问答行/分支/函数覆盖率至少 80%；将测试结果、模型参数配置名、引用样例和限制写入 `docs/module-reports/task-8-secure-rag.md`。
 - [ ] 提交 `feat: add permission-filtered rag answers with citations`。
 
 ### Task 9: 完成管理界面、审计、模拟数据和 RAG 评测集
@@ -275,6 +294,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `frontend/src/views/admin/StatisticsView.vue`
 - Create: `scripts/demo-data/archives/` 下的 20 份合成档案
 - Create: `scripts/demo-data/rag-questions.json`，包含 30 条问题及期望引用/拒答标签
+- Create: `docs/module-reports/task-9-audit-evaluation.md`
 
 **Interfaces:** `AuditService.record(actorId,action,targetType,targetId,result,traceId)`；问答审计单独记录 citation IDs；管理 API 仅 `SYSTEM_ADMIN` 或按职责授权角色可调用。
 
@@ -285,6 +305,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 管理界面提供用户/部门/角色、审计查询、索引任务状态和重试入口；服务端再次校验权限。
 - [ ] 提供简化盘点/异常登记接口和页面，状态变化写入审计；统计接口返回档案状态/类型计数、待审批数、借阅中数量和逾期数量，不在 Redis 缓存个人级统计。
 - [ ] 用评测脚本调用本地 API，将答案和引用与标注集对照，输出正确率、引用命中率、拒答率和越权片段数。
+- [ ] 审计、缓存、盘点和统计代码行/分支覆盖率至少 80%；将数据集划分、评测命令/结果和测试截图/报告位置写入 `docs/module-reports/task-9-audit-evaluation.md`。
 - [ ] 提交 `feat: add audit and synthetic rag evaluation dataset`。
 
 ### Task 10: 完成并发、故障降级和发布演示材料
@@ -300,6 +321,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `docs/demo-script.md`
 - Modify: `README.md`
 - Create: `backend/src/test/java/cn/edu/archive/reliability/ProviderFailureTest.java`
+- Create: `docs/module-reports/task-10-release-and-load-test.md`
 
 **Interfaces:** 健康检查显示 MySQL、Redis、Milvus、Embedding 和 LLM 的健康状态但不暴露密钥；压测报告区分应用延迟与外部模型延迟。
 
@@ -309,6 +331,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 编写数据库表/关系、核心接口、Compose 启停、密钥配置、恢复/重建 Milvus 索引和演示账号说明。
 - [ ] 整理演示脚本：管理员建档发布 → 员工申请 → 负责人审批 → 管理员授权 → 员工 RAG 引用 → 无权账号对照 → 过期/版本/拒答展示。
 - [ ] 确认仓库中没有真实 Key、真实业务文件或真实个人信息；确认干净启动说明可按步骤复现。
+- [ ] 发布/降级路径测试覆盖率达到 80%；写入 20 并发测试结果、失败模拟结果、启动步骤和答辩演示顺序到 `docs/module-reports/task-10-release-and-load-test.md`。
 - [ ] 提交 `test: add concurrency and failure verification`。
 
 ## 端到端验收门槛
