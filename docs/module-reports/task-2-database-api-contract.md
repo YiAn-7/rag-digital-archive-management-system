@@ -116,7 +116,7 @@ Redis、Milvus 的网络连通性和模型服务商调用留待相应模块。�
 
 覆盖率说明补充 `accessDeniedHandler` lambda 的方法级缺口。现有方法权限 403 测试覆盖 MVC advice，配置的过滤器 403 handler 留有单独执行缺口。
 
-非 `/api/` 回归先产生 1 个失败、0 个错误、0 个跳过。生命周期回归先复现缺少 PID 且端口占用时仍输出停止成功的问题。修正后的 covering 命令如下。
+非 `/api/` 回归先产生 1 个失败、0 个错误、0 个跳过。生命周期 RED 曾尝试并观察到缺少 PID 且端口占用时仍输出停止成功的问题，但 `fix1-red-lifecycle.log` 为零字节，无法通过保留日志核验该次 RED。修正后的 covering 命令如下。
 
 ```powershell
 mvn -B -f backend/pom.xml `
@@ -131,7 +131,7 @@ HTTP covering 结果为 21 个测试全部通过。脚本结果为 `Lifecycle fa
 
 本轮原始证据保留在 `D:\archive-rag-task2`。
 
-- `fix1-red-envelope.log`、`fix1-red-lifecycle.log`
+- `fix1-red-envelope.log` 保存响应包装 RED。`fix1-red-lifecycle.log` 为零字节，生命周期 RED 无可核验的保留输出。
 - `fix1-green-api.log`、`fix1-green-lifecycle.log`
 - `fix1-script-start.log`、`fix1-full-verify.log`
 - `fix1-fixture-cleanup.log`、`fix1-final-stop.log`
