@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+*.iml
+.idea/
+.vscode/
+node_modules/
+dist/
+coverage/
+target/
+logs/
+*.log
+uploads/
+archive-files/
