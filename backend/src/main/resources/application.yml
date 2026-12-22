@@ -1,0 +1,34 @@
+spring:
+  profiles:
+    default: local
+  ai:
+    model:
+      chat: ${AI_CHAT_PROVIDER:none}
+      embedding: ${AI_EMBEDDING_PROVIDER:none}
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    openai:
+      chat:
+        base-url: ${DEEPSEEK_BASE_URL:}
+        api-key: ${DEEPSEEK_API_KEY:}
+        options:
+          model: ${DEEPSEEK_MODEL:}
+      embedding:
+        base-url: ${EMBEDDING_BASE_URL:}
+        api-key: ${EMBEDDING_API_KEY:}
+        options:
+          model: ${EMBEDDING_MODEL:}
+  jackson:
+    time-zone: Asia/Shanghai
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+logging:
+  pattern:
+    level: '%5p [traceId=%X{traceId}]'

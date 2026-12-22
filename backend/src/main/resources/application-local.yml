@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: ${MYSQL_URL}
+    username: ${MYSQL_USERNAME}
+    password: ${MYSQL_PASSWORD}
+  flyway:
+    enabled: true
+    clean-disabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+archive:
+  milvus:
+    uri: ${MILVUS_URI:http://127.0.0.1:19530}
+    token: ${MILVUS_TOKEN:}
+  files:
+    root: ${ARCHIVE_FILE_ROOT:D:/archive-rag-files}
