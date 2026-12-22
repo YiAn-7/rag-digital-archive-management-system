@@ -75,6 +75,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `frontend/vitest.config.ts`
 - Create: `frontend/src/main.ts`
 - Create: `frontend/src/App.vue`
+- Create: `frontend/src/App.test.ts`
 - Create: `deploy/compose.yaml`
 - Test: `backend/src/test/java/cn/edu/archive/ArchiveApplicationTest.java`
 
@@ -84,6 +85,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - [ ] 建立 Maven Spring Boot 工程，先加入 Web、Validation、Actuator、MyBatis-Plus、MySQL、Flyway、Security、JWT、Redis、Spring AI、Milvus 客户端和测试依赖；用 Spring Boot BOM 管理兼容版本。
 - [ ] 建立 `GET /api/v1/health`，返回 `{ "status": "UP" }`；写 MockMvc 测试验证 HTTP 200 和 JSON 字段。
 - [ ] 建立 Vue 3 + TypeScript + Vite + Element Plus + Vitest 工程，配置 `npm run test` 和 `npm run build`，首页展示系统名称和 API 健康状态。
+- [ ] 用 Vitest 组件测试验证首页标题和 API 健康状态渲染，使用 fake HTTP 响应，不依赖运行中的后端。
 - [ ] 在 Compose 中声明 Redis 7 和 Milvus standalone 所需服务、持久化卷、健康检查和 localhost 端口；不在 YAML 中写真实凭证。
 - [ ] 建立 `.gitignore`，忽略 `.env`、IDE 文件、`node_modules`、构建目录、上传档案目录和本地日志。
 - [ ] 运行 `cd backend; mvn test`、`cd frontend; npm run build` 和 `docker compose -f deploy/compose.yaml config`。
@@ -126,6 +128,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `frontend/src/api/auth.ts`
 - Create: `frontend/src/stores/auth.ts`
 - Create: `frontend/src/views/LoginView.vue`
+- Create: `frontend/src/views/LoginView.test.ts`
 - Create: `frontend/src/router/index.ts`
 - Create: `docs/module-reports/task-3-auth-and-roles.md`
 
@@ -154,6 +157,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `frontend/src/views/archive/ArchiveListView.vue`
 - Create: `frontend/src/views/archive/ArchiveEditorView.vue`
 - Create: `frontend/src/views/archive/ArchiveDetailView.vue`
+- Create: `frontend/src/views/archive/ArchiveViews.test.ts`
 - Create: `docs/module-reports/task-4-archive-version.md`
 
 **Interfaces:** `POST /api/v1/archives` 建草稿；`POST /api/v1/archives/{id}/versions` 上传版本；`POST /api/v1/archives/{id}/submit-review` 提交审核；`POST /api/v1/archives/{id}/approve` 发布版本；`GET /api/v1/archives` 返回分页目录和可见元数据。
@@ -181,6 +185,7 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `frontend/src/views/loan/MyLoansView.vue`
 - Create: `frontend/src/views/loan/ApprovalInboxView.vue`
 - Create: `frontend/src/views/loan/GrantForm.vue`
+- Create: `frontend/src/views/loan/LoanWorkflowView.test.ts`
 - Create: `docs/module-reports/task-5-loan-access.md`
 
 **Interfaces:** `ArchiveAccessService.canRead(userId,archiveId,versionId,instant)` 返回布尔值和拒绝原因；`POST /api/v1/loans` 创建申请；负责人 `/leader-decision` 通过/驳回；档案管理员 `/grant` 指定期限或 `/reject`；员工 `/return`；`POST /api/v1/loans/{id}/renewal` 申请续借。
@@ -199,6 +204,8 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 **Files:**
 - Create: `backend/src/main/resources/db/migration/V5__rag_indexing.sql`
 - Create: `backend/src/main/java/cn/edu/archive/rag/parse/DocumentParser.java`
+- Create: `backend/src/main/java/cn/edu/archive/rag/parse/ParsedBlock.java`
+- Create: `backend/src/main/java/cn/edu/archive/rag/parse/ParsedDocument.java`
 - Create: `backend/src/main/java/cn/edu/archive/rag/parse/TikaDocumentParser.java`
 - Create: `backend/src/main/java/cn/edu/archive/rag/chunk/TextChunk.java`
 - Create: `backend/src/main/java/cn/edu/archive/rag/chunk/DocumentChunker.java`
@@ -226,6 +233,8 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `backend/src/main/java/cn/edu/archive/rag/embedding/EmbeddingClient.java`
 - Create: `backend/src/main/java/cn/edu/archive/rag/embedding/OpenAiCompatibleEmbeddingClient.java`
 - Create: `backend/src/main/java/cn/edu/archive/rag/vector/VectorStore.java`
+- Create: `backend/src/main/java/cn/edu/archive/rag/vector/VectorRecord.java`
+- Create: `backend/src/main/java/cn/edu/archive/rag/vector/VectorSearchFilter.java`
 - Create: `backend/src/main/java/cn/edu/archive/rag/vector/MilvusVectorStore.java`
 - Create: `backend/src/main/java/cn/edu/archive/rag/index/IndexPipeline.java`
 - Create: `backend/src/test/java/cn/edu/archive/rag/IndexPipelineTest.java`
@@ -254,11 +263,15 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `backend/src/main/java/cn/edu/archive/rag/answer/DeepSeekChatClient.java`
 - Create: `backend/src/main/java/cn/edu/archive/rag/api/AskController.java`
 - Create: `backend/src/main/java/cn/edu/archive/rag/answer/CitationAssembler.java`
+- Create: `backend/src/main/java/cn/edu/archive/rag/answer/Citation.java`
+- Create: `backend/src/main/java/cn/edu/archive/rag/api/AskRequest.java`
+- Create: `backend/src/main/java/cn/edu/archive/rag/api/AskResponse.java`
 - Create: `backend/src/test/java/cn/edu/archive/rag/AuthorizedRetrievalServiceTest.java`
 - Create: `backend/src/test/java/cn/edu/archive/rag/AnswerServiceTest.java`
 - Create: `backend/src/test/java/cn/edu/archive/rag/PromptInjectionTest.java`
 - Create: `frontend/src/api/rag.ts`
 - Create: `frontend/src/views/rag/AskView.vue`
+- Create: `frontend/src/views/rag/AskView.test.ts`
 - Create: `frontend/src/components/rag/CitationCard.vue`
 - Create: `docs/module-reports/task-8-secure-rag.md`
 
