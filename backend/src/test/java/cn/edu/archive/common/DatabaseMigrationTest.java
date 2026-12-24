@@ -32,9 +32,9 @@ class DatabaseMigrationTest {
                         while (result.next()) loanTables.add(result.getString("TABLE_NAME"));
                     }
                     assertThat(loanTables).contains("loan_request", "loan_approval", "archive_grant", "loan_audit");
-                    try (var statement = connection.prepareStatement("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=? AND table_name='loan_request' AND index_name='ix_loan_renewal_status' AND column_name='renewal_of' AND seq_in_index=1")) {
+                    try (var statement = connection.prepareStatement("SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index SEPARATOR ',') FROM information_schema.statistics WHERE table_schema=? AND table_name='loan_request' AND index_name='ix_loan_renewal_status'")) {
                         statement.setString(1,schema);
-                        try (var row=statement.executeQuery()) { assertThat(row.next()).isTrue(); assertThat(row.getInt(1)).isEqualTo(1); }
+                        try (var row=statement.executeQuery()) { assertThat(row.next()).isTrue(); assertThat(row.getString(1)).isEqualTo("renewal_of,status"); }
                     }
                 }
                 assertThat(flyway.migrate().migrationsExecuted).isZero();
