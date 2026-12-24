@@ -26,6 +26,9 @@ public class LoanService {
         if (renewalOf != null) {
             lockLoan(renewalOf);
             if (jdbc.queryForObject("SELECT COUNT(*) FROM loan_request WHERE id=? AND user_id=? AND archive_id=? AND status IN ('ACTIVE','RETURNED')", Integer.class, renewalOf,user.id(),archiveId) != 1) throw conflict();
+            // The parent row lock serializes renewal attempts. FOR UPDATE makes this child check see the latest committed child.
+            List<Map<String,Object>> existingRenewals=jdbc.queryForList("SELECT l.id FROM loan_request l LEFT JOIN archive_grant g ON g.loan_id=l.id WHERE l.renewal_of=? AND (l.status IN ('PENDING_LEADER','PENDING_ADMIN') OR (l.status='ACTIVE' AND g.revoked_at IS NULL AND g.expires_at>CURRENT_TIMESTAMP(6))) FOR UPDATE",renewalOf);
+            if(!existingRenewals.isEmpty()) throw conflict();
         }
         jdbc.update("INSERT INTO loan_request(user_id,archive_id,version_id,renewal_of,reason,status) VALUES(?,?,?,?,?,'PENDING_LEADER')",user.id(),archiveId,selected,renewalOf,reason);
         long id = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
@@ -77,6 +80,7 @@ public class LoanService {
 
     public List<Map<String,Object>> mine(CurrentUser user) { return jdbc.queryForList("SELECT l.id,l.archive_id AS archiveId,a.title,l.version_id AS versionId,l.renewal_of AS renewalOf,l.reason,CASE WHEN l.status='ACTIVE' AND g.expires_at<=CURRENT_TIMESTAMP(6) THEN 'EXPIRED' ELSE l.status END AS status,l.row_version AS rowVersion,l.created_at AS createdAt,g.expires_at AS expiresAt,la.decision AS leaderDecision,la.comment AS leaderComment,aa.decision AS adminDecision,aa.comment AS adminComment FROM loan_request l JOIN archive a ON a.id=l.archive_id LEFT JOIN archive_grant g ON g.loan_id=l.id LEFT JOIN loan_approval la ON la.loan_id=l.id AND la.stage='LEADER' LEFT JOIN loan_approval aa ON aa.loan_id=l.id AND aa.stage='ADMIN' WHERE l.user_id=? ORDER BY l.id DESC",user.id()); }
     public List<Map<String,Object>> inbox(String stage,CurrentUser user) {
+        if(!"LEADER".equals(stage) && !"ADMIN".equals(stage)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         if("LEADER".equals(stage)) { requireRole(user,"DEPARTMENT_LEADER"); return jdbc.queryForList("SELECT l.id,l.user_id AS userId,u.username,l.archive_id AS archiveId,a.title,l.reason,l.status,l.row_version AS rowVersion FROM loan_request l JOIN sys_user u ON u.id=l.user_id JOIN archive a ON a.id=l.archive_id WHERE l.status='PENDING_LEADER' AND u.department_id=? ORDER BY l.created_at",user.departmentId()); }
         requireAdmin(user); return jdbc.queryForList("SELECT l.id,l.user_id AS userId,u.username,l.archive_id AS archiveId,a.title,l.reason,l.status,l.row_version AS rowVersion FROM loan_request l JOIN sys_user u ON u.id=l.user_id JOIN archive a ON a.id=l.archive_id WHERE l.status='PENDING_ADMIN' ORDER BY l.created_at");
     }

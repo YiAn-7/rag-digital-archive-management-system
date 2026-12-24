@@ -170,6 +170,42 @@ class LoanWorkflowTest extends AuthControllerTest {
         mvc.perform(post("/api/v1/loans/"+loan+"/grant").header("Authorization","Bearer "+system).contentType(MediaType.APPLICATION_JSON).content("{\"startsAt\":\""+start+"\",\"expiresAt\":\""+start.plusSeconds(300)+"\"}"))
             .andExpect(status().isOk());
     }
+    @Test void concurrentRenewalsForOneParentCreateOnlyOneChild() throws Exception {
+        long archive=availableArchive(),loan=request("demo.employee",Long.toString(archive));
+        String leader=login("demo.leader"),admin=login("demo.archive"),employee=login("demo.employee");
+        mvc.perform(post("/api/v1/loans/"+loan+"/leader-decision").header("Authorization","Bearer "+leader).contentType(MediaType.APPLICATION_JSON).content("{\"approved\":true}"));
+        mvc.perform(post("/api/v1/loans/"+loan+"/grant").header("Authorization","Bearer "+admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"startsAt\":\""+Instant.now().minusSeconds(1)+"\",\"expiresAt\":\""+Instant.now().plusSeconds(900)+"\"}"));
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var first=pool.submit(()->renewalStatus(loan,archive,employee));
+            var second=pool.submit(()->renewalStatus(loan,archive,employee));
+            org.assertj.core.api.Assertions.assertThat(java.util.List.of(first.get(),second.get()))
+                .containsExactlyInAnyOrder(200,409);
+        } finally { pool.shutdownNow(); }
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM loan_request WHERE renewal_of=?",Integer.class,loan)).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM archive_grant WHERE loan_id IN (SELECT id FROM loan_request WHERE renewal_of=?)",Integer.class,loan)).isZero();
+        long child=jdbc.queryForObject("SELECT id FROM loan_request WHERE renewal_of=?",Long.class,loan);
+        mvc.perform(post("/api/v1/loans/"+child+"/leader-decision").header("Authorization","Bearer "+leader).contentType(MediaType.APPLICATION_JSON).content("{\"approved\":true}"))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/loans/"+child+"/grant").header("Authorization","Bearer "+admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"startsAt\":\""+Instant.now().minusSeconds(1)+"\",\"expiresAt\":\""+Instant.now().plusSeconds(900)+"\"}"))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/loans/"+loan+"/renewal").header("Authorization","Bearer "+employee).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"archiveId\":"+archive+",\"reason\":\"again\"}"))
+            .andExpect(status().isConflict());
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM loan_request WHERE renewal_of=?",Integer.class,loan)).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM archive_grant WHERE loan_id IN (SELECT id FROM loan_request WHERE renewal_of=?)",Integer.class,loan)).isEqualTo(1);
+        mvc.perform(get("/api/v1/loans/inbox").header("Authorization","Bearer "+leader).param("stage","OTHER"))
+            .andExpect(status().isBadRequest());
+    }
+    private int renewalStatus(long parent,long archive,String employee) {
+        try {
+            return mvc.perform(post("/api/v1/loans/"+parent+"/renewal").header("Authorization","Bearer "+employee)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"archiveId\":"+archive+",\"reason\":\"renew\"}"))
+                .andReturn().getResponse().getStatus();
+        } catch(Exception exception) { throw new IllegalStateException(exception); }
+    }
     @Test void accessRejectsMissingUsersVersionsAndCurrentVersionlessArchives() {
         long archive=availableArchive(); Long current=jdbc.queryForObject("SELECT current_version_id FROM archive WHERE id=?",Long.class,archive);
         org.assertj.core.api.Assertions.assertThat(access.canRead(999999,archive,current,Instant.now()).reason()).isEqualTo("USER_DISABLED_OR_MISSING");
