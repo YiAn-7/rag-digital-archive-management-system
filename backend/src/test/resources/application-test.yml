@@ -3,3 +3,6 @@ spring:
     exclude:
       - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
       - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+archive:
+  jwt:
+    signing-key: test-only-signing-key-at-least-32-bytes-long

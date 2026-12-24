@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({ApiContractTest.ContractController.class, ApiContractTest.OutsideController.class})
+@Import({ApiContractTest.ContractController.class, ApiContractTest.OutsideController.class, AuthTestConfiguration.class})
 class ApiContractTest {
     @Autowired MockMvc mvc;
 

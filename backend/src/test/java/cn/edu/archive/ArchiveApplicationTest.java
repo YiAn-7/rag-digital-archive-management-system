@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @org.springframework.test.context.ActiveProfiles("test")
 @AutoConfigureMockMvc
+@org.springframework.context.annotation.Import(cn.edu.archive.common.AuthTestConfiguration.class)
 class ArchiveApplicationTest {
     @Autowired
     private MockMvc mockMvc;

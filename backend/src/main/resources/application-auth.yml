@@ -1,0 +1,4 @@
+archive:
+  jwt:
+    signing-key: ${JWT_SIGNING_KEY}
+    lifetime: PT30M

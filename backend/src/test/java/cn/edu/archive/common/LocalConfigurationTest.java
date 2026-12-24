@@ -23,12 +23,13 @@ class LocalConfigurationTest {
             try (var context = new SpringApplicationBuilder(ArchiveApplication.class).run(
                     "--spring.profiles.active=local", "--server.port=0",
                     "--spring.datasource.url=" + base + schema + "?serverTimezone=Asia/Shanghai",
-                    "--spring.datasource.username=" + user, "--spring.datasource.password=" + password)) {
-                assertThat(context.getBean(Flyway.class).info().current().getVersion().toString()).isEqualTo("1");
+                    "--spring.datasource.username=" + user, "--spring.datasource.password=" + password,
+                    "--archive.jwt.signing-key=test-only-signing-key-at-least-32-bytes-long")) {
+                assertThat(context.getBean(Flyway.class).info().current().getVersion().toString()).isEqualTo("2");
                 try (var connection = context.getBean(javax.sql.DataSource.class).getConnection();
                      var rows = connection.createStatement().executeQuery("SELECT count(*) FROM sys_user")) {
                     assertThat(rows.next()).isTrue();
-                    assertThat(rows.getInt(1)).isZero();
+                    assertThat(rows.getInt(1)).isEqualTo(5);
                 }
                 assertThat(context.getBeansOfType(ChatModel.class)).isEmpty();
                 assertThat(context.getBeansOfType(EmbeddingModel.class)).isEmpty();

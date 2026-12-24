@@ -1,0 +1,23 @@
+import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
+import { auth } from '../stores/auth'
+
+export type RouteStore = Pick<typeof auth, 'user' | 'restore'>
+export async function authorizeRoute(to: Pick<RouteLocationNormalized, 'path' | 'meta'>, store: RouteStore = auth): Promise<true | string> {
+  if (to.meta.public) return true
+  if (!store.user.value) await store.restore()
+  if (!store.user.value) return '/login'
+  const roles = to.meta.roles as string[] | undefined
+  if (roles?.length && !roles.some((role) => store.user.value?.roles.includes(role))) return '/forbidden'
+  return true
+}
+const router = createRouter({ history: createWebHistory(), routes: [
+  { path: '/login', component: () => import('../views/LoginView.vue'), meta: { public: true } },
+  { path: '/', component: () => import('../views/WorkspaceView.vue') },
+  { path: '/admin', component: () => import('../views/WorkspaceView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
+  { path: '/forbidden', component: () => import('../views/WorkspaceView.vue') },
+] })
+export function createAuthGuard(store: RouteStore = auth) {
+  return async (to: RouteLocationNormalized) => authorizeRoute(to, store)
+}
+router.beforeEach(createAuthGuard())
+export default router

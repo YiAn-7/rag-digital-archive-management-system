@@ -25,7 +25,7 @@ class DatabaseMigrationTest {
             try {
                 String url = base + schema + "?serverTimezone=Asia/Shanghai";
                 Flyway flyway = Flyway.configure().dataSource(url, user, password).load();
-                assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+                assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
                 assertThat(flyway.migrate().migrationsExecuted).isZero();
                 assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
                 try (Connection connection = DriverManager.getConnection(url, user, password)) {
@@ -48,10 +48,10 @@ class DatabaseMigrationTest {
                     assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_user(username,password_hash) VALUES('plain','plaintext')")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(3819));
                     assertThatThrownBy(() -> sql.executeUpdate("UPDATE sys_user SET department_id=999 WHERE id=1")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1452));
                     assertThatThrownBy(() -> sql.executeUpdate("DELETE FROM sys_department WHERE id=1")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1451));
-                    sql.executeUpdate("INSERT INTO sys_role(id,code,name) VALUES(1,'EMPLOYEE','Employee')");
-                    sql.executeUpdate("INSERT INTO sys_permission(id,code,name) VALUES(1,'archive:read','Read')");
-                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_role(code,name) VALUES('EMPLOYEE','Duplicate')")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1062));
-                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_permission(code,name) VALUES('archive:read','Duplicate')")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1062));
+                    sql.executeUpdate("INSERT INTO sys_role(id,code,name) VALUES(900,'TEST_ROLE','Test role')");
+                    sql.executeUpdate("INSERT INTO sys_permission(id,code,name) VALUES(900,'test:read','Read')");
+                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_role(code,name) VALUES('TEST_ROLE','Duplicate')")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1062));
+                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_permission(code,name) VALUES('test:read','Duplicate')")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1062));
                     assertThatThrownBy(() -> sql.executeUpdate("UPDATE sys_department SET parent_id=999 WHERE id=1")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1452));
                     assertThatThrownBy(() -> sql.executeUpdate("UPDATE sys_user SET enabled=2 WHERE id=1")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(3819));
                     sql.executeUpdate("UPDATE sys_user SET enabled=0 WHERE id=1");
@@ -60,14 +60,14 @@ class DatabaseMigrationTest {
                         assertThat(row.getBoolean("enabled")).isFalse();
                         assertThat(row.getBoolean("audit_valid")).isTrue();
                     }
-                    sql.executeUpdate("INSERT INTO sys_user_role(user_id,role_id) VALUES(1,1)");
-                    sql.executeUpdate("INSERT INTO sys_role_permission(role_id,permission_id) VALUES(1,1)");
-                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_user_role(user_id,role_id) VALUES(1,1)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1062));
-                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_user_role(user_id,role_id) VALUES(999,1)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1452));
+                    sql.executeUpdate("INSERT INTO sys_user_role(user_id,role_id) VALUES(1,900)");
+                    sql.executeUpdate("INSERT INTO sys_role_permission(role_id,permission_id) VALUES(900,900)");
+                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_user_role(user_id,role_id) VALUES(1,900)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1062));
+                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_user_role(user_id,role_id) VALUES(999,900)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1452));
                     assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_user_role(user_id,role_id) VALUES(1,999)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1452));
-                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_role_permission(role_id,permission_id) VALUES(1,1)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1062));
-                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_role_permission(role_id,permission_id) VALUES(1,999)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1452));
-                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_role_permission(role_id,permission_id) VALUES(999,1)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1452));
+                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_role_permission(role_id,permission_id) VALUES(900,900)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1062));
+                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_role_permission(role_id,permission_id) VALUES(900,999)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1452));
+                    assertThatThrownBy(() -> sql.executeUpdate("INSERT INTO sys_role_permission(role_id,permission_id) VALUES(999,900)")).isInstanceOfSatisfying(SQLException.class, exception -> assertThat(exception.getErrorCode()).isEqualTo(1452));
                 }
             } finally {
                 admin.createStatement().execute("DROP DATABASE " + schema);
