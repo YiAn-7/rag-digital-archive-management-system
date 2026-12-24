@@ -11,6 +11,7 @@ CREATE TABLE loan_request (
   updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   INDEX ix_loan_owner_created (user_id, created_at),
   INDEX ix_loan_status_created (status, created_at),
+  INDEX ix_loan_renewal_status (renewal_of, status),
   CONSTRAINT fk_loan_user FOREIGN KEY (user_id) REFERENCES sys_user(id),
   CONSTRAINT fk_loan_archive FOREIGN KEY (archive_id) REFERENCES archive(id),
   CONSTRAINT fk_loan_version FOREIGN KEY (version_id) REFERENCES archive_version(id),
