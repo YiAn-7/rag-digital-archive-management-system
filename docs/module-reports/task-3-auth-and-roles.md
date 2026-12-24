@@ -4,6 +4,7 @@
 
 - `POST /api/v1/auth/login` 使用 BCrypt 校验账号密码，成功后返回 30 分钟 JWT、过期时间和用户档案。
 - `GET /api/v1/auth/me` 返回当前用户档案。令牌只包含 `userId`、`sub`、`iat`、`exp`。服务端每次请求都从 MySQL 读取账号启用状态和角色，用户停用或角色变更立即生效。
+- 服务端拒绝缺失、空值、类型错误、未来签发（允许 30 秒时钟误差）、篡改和过期的 JWT。未知用户名使用 BCrypt 哑账号哈希执行同成本比较。
 - 角色代码为 `EMPLOYEE`、`DEPARTMENT_LEADER`、`ARCHIVE_ADMIN`、`SYSTEM_ADMIN`。Spring 方法级权限在服务端校验，浏览器路由权限只负责界面导航。
 - 登录页支持表单校验、加载状态、安全错误提示和小屏布局。JWT 保存在 `sessionStorage`，401 会清除会话。
 - `user.name` 直接映射数据库 `username`，本模块使用现有身份表。
@@ -35,8 +36,8 @@
 
 | 覆盖范围 | 行覆盖率 | 分支覆盖率 | 函数覆盖率 |
 | --- | --- | --- | --- |
-| 后端整体 | 97.37%（148/152） | 94.12%（48/51） | — |
-| 后端 Auth | 100%（85/85） | 93.33%（28/30） | — |
+| 后端整体 | 97.45%（153/157） | 96.61%（57/59） | — |
+| 后端 Auth | 100%（90/90） | 97.37%（37/38） | — |
 | 前端整体 | 100% | 98.21% | 100% |
 | 前端 API / Store / Router | 100% | 100% | 100% |
 | 前端登录页 | 100% | 94.44% | 100% |
@@ -58,7 +59,7 @@ try {
 
 前端在 `frontend` 目录运行 `pnpm test:coverage` 与 `pnpm build`。本机使用 Codex 捆绑 Node 24 及 pnpm，包缓存位于 `D:\pnpm-store-archive-rag`。
 
-本次文本证据位于 `D:\archive-rag-task3\backend-red.log`、`frontend-red.log`、`backend-final-verify.log`、`frontend-coverage.log`、`frontend-build.log`。HTML 覆盖率报告位于 `backend/target/site/jacoco/index.html` 和 `frontend/coverage/index.html`，属于本地构建输出。
+本次文本证据位于 `D:\archive-rag-task3\backend-red.log`、`frontend-red.log`、`backend-claims-focused.log`、`backend-claims-final.log`、`frontend-coverage.log`、`frontend-build.log`。HTML 覆盖率报告位于 `backend/target/site/jacoco/index.html` 和 `frontend/coverage/index.html`，属于本地构建输出。
 
 ## 交付边界
 

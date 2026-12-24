@@ -89,8 +89,9 @@ public class AuthControllerTest {
         var now = Instant.now();
         for (java.util.Map<String, Object> change : java.util.List.<java.util.Map<String,Object>>of(
                 java.util.Map.of("exp", now.minusSeconds(60).getEpochSecond()),
-                java.util.Map.of("sub", "wrong-user"), java.util.Map.of("sub", " "),
+                java.util.Map.of("sub", "wrong-user"), java.util.Map.of("sub", " "), java.util.Collections.singletonMap("sub", null),
                 java.util.Map.of("userId", -1L), java.util.Map.of("userId", "invalid"),
+                java.util.Map.of("iat", now.plusSeconds(31).getEpochSecond()),
                 java.util.Map.of("extra", "claim"), java.util.Map.of("iat", "invalid"),
                 java.util.Map.of("exp", "invalid"))) {
             var claims = new java.util.HashMap<String, Object>();
@@ -108,6 +109,14 @@ public class AuthControllerTest {
             claims.remove(missing);
             String token = io.jsonwebtoken.Jwts.builder().claims(claims).signWith(key).compact();
             mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
+        }
+        for (String nullable : java.util.List.of("iat", "exp")) {
+            String claims = "{\"userId\":101,\"sub\":\"demo.employee\",\"iat\":" +
+                    (nullable.equals("iat") ? "null" : Long.toString(now.getEpochSecond())) +
+                    ",\"exp\":" + (nullable.equals("exp") ? "null" : Long.toString(now.plusSeconds(600).getEpochSecond())) + "}";
+            String token = io.jsonwebtoken.Jwts.builder().content(claims).signWith(key).compact();
+            mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
         }
         mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer ")).andExpect(status().isUnauthorized());
         jdbc.update("INSERT INTO sys_user(id,username,password_hash) SELECT 106,'demo.deleted',password_hash FROM sys_user WHERE id=101");

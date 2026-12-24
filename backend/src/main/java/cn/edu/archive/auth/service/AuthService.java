@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class AuthService {
+    private static final String UNKNOWN_USER_PASSWORD_HASH = "$2a$10$k.U.L7ilGDVhJ2hvmHqTmenToAfMnKrjd/V3cyniR2SGuOIAVfQcy";
     private final JdbcTemplate jdbc;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
@@ -23,7 +24,9 @@ public class AuthService {
         var rows = jdbc.query("SELECT id, username, password_hash, enabled, department_id FROM sys_user WHERE username = ?",
                 (rs, row) -> new Account(rs.getLong("id"), rs.getString("username"), rs.getString("password_hash"),
                         rs.getBoolean("enabled"), (Long) rs.getObject("department_id")), username);
-        if (rows.isEmpty() || !encoder.matches(password, rows.get(0).passwordHash()) || !rows.get(0).enabled()) {
+        String passwordHash = rows.isEmpty() ? UNKNOWN_USER_PASSWORD_HASH : rows.get(0).passwordHash();
+        boolean passwordMatches = encoder.matches(password, passwordHash);
+        if (rows.isEmpty() || !passwordMatches || !rows.get(0).enabled()) {
             throw new BadCredentialsException("Invalid credentials");
         }
         Account account = rows.get(0);
