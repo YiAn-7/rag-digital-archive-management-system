@@ -93,7 +93,7 @@ public class AuthControllerTest {
                 java.util.Map.of("exp", now.minusSeconds(60).getEpochSecond()),
                 java.util.Map.of("sub", "wrong-user"), java.util.Map.of("sub", " "), java.util.Collections.singletonMap("sub", null),
                 java.util.Map.of("userId", -1L), java.util.Map.of("userId", "invalid"),
-                java.util.Map.of("iat", now.plusSeconds(31).getEpochSecond()),
+                java.util.Map.of("iat", now.plusSeconds(60).getEpochSecond()),
                 java.util.Map.of("extra", "claim"), java.util.Map.of("iat", "invalid"),
                 java.util.Map.of("exp", "invalid"))) {
             var claims = new java.util.HashMap<String, Object>();

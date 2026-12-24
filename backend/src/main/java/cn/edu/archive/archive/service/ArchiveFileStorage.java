@@ -11,6 +11,10 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
+import com.sun.jna.platform.win32.Kernel32;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -31,28 +35,44 @@ public class ArchiveFileStorage {
         String lower = name.toLowerCase(Locale.ROOT);
         String media = switch (lower.substring(lower.lastIndexOf('.') + 1)) { case "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"; case "txt" -> "text/plain"; case "pdf" -> "application/pdf"; default -> throw bad(); };
         if (file.isEmpty() || file.getSize() > maxBytes) throw bad();
+        if ("application/pdf".equals(media)) validateTextPdf(file);
         String key = UUID.randomUUID().toString();
         Path dir = root.resolve(key.substring(0, 2)); Path target = dir.resolve(key);
+        Path temp = null;
         try {
             rejectLinkedPath(root);
             Files.createDirectories(dir);
             rejectLinkedPath(root);
             if (!dir.startsWith(root) || !target.startsWith(root)) throw bad();
-            Path temp = Files.createTempFile(dir, ".upload-", ".tmp");
+            temp = Files.createTempFile(dir, ".upload-", ".tmp");
             MessageDigest digest = MessageDigest.getInstance("SHA-256"); long bytes;
             try (InputStream input = file.getInputStream(); var output = Files.newOutputStream(temp)) {
                 byte[] buffer = new byte[8192]; int count; bytes = 0;
                 while ((count = input.read(buffer)) >= 0) { bytes += count; if (bytes > maxBytes) { Files.deleteIfExists(temp); throw bad(); } digest.update(buffer, 0, count); output.write(buffer, 0, count); }
             }
             return new StagedFile(key, temp, target, HexFormat.of().formatHex(digest.digest()), bytes, media);
-        } catch (IOException | NoSuchAlgorithmException ex) { throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR); }
+        } catch (IOException | NoSuchAlgorithmException ex) {
+            if (temp != null) try { Files.deleteIfExists(temp); } catch (IOException ignored) { }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+    private void validateTextPdf(MultipartFile file) {
+        try (PDDocument document=Loader.loadPDF(file.getBytes())) {
+            if (new PDFTextStripper().getText(document).isBlank()) throw bad();
+        } catch (IOException ex) { throw bad(); }
     }
     private void rejectLinkedPath(Path path) {
         Path cursor=path.getRoot();
         for (Path part:path) {
             cursor=cursor.resolve(part);
-            if (Files.exists(cursor,LinkOption.NOFOLLOW_LINKS) && Files.isSymbolicLink(cursor)) throw bad();
+            if (Files.exists(cursor,LinkOption.NOFOLLOW_LINKS) && isLinkOrReparsePoint(cursor)) throw bad();
         }
+    }
+    private boolean isLinkOrReparsePoint(Path path) {
+        if (Files.isSymbolicLink(path)) return true;
+        if (!System.getProperty("os.name","").toLowerCase(Locale.ROOT).contains("windows")) return false;
+        int attributes=Kernel32.INSTANCE.GetFileAttributes(path.toString());
+        return attributes==-1 || (attributes & 0x400)!=0;
     }
     public void finalizeFile(StagedFile file) {
         try { Files.move(file.tempPath(), file.targetPath(), StandardCopyOption.ATOMIC_MOVE); }

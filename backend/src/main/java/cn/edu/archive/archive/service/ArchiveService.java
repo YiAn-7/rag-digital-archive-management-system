@@ -2,6 +2,7 @@ package cn.edu.archive.archive.service;
 
 import cn.edu.archive.archive.model.ArchiveStatus;
 import cn.edu.archive.archive.model.ArchiveVersion;
+import cn.edu.archive.archive.model.ArchivePage;
 import cn.edu.archive.auth.model.CurrentUser;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +36,7 @@ public class ArchiveService {
     public ArchiveVersion upload(long id, org.springframework.web.multipart.MultipartFile file, CurrentUser user) {
         requireAdmin(user); Map<String,Object> archive = lockArchive(id);
         if (!"DRAFT".equals(archive.get("status")) && !"AVAILABLE".equals(archive.get("status")) && !"MAINTENANCE".equals(archive.get("status"))) throw conflict();
+        if (count("SELECT COUNT(*) FROM archive_version WHERE archive_id=? AND status IN ('DRAFT','PENDING_REVIEW')",id) != 0) throw conflict();
         ArchiveFileStorage.StagedFile stored = storage.prepare(file);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCompletion(int status) { if (status != STATUS_COMMITTED) storage.discard(stored); }
@@ -51,15 +53,17 @@ public class ArchiveService {
     @Transactional
     public void submit(long id, CurrentUser user) {
         requireAdmin(user); lockArchive(id);
-        if (count("SELECT COUNT(*) FROM archive_version WHERE archive_id=? AND status='DRAFT'", id) < 1) throw conflict();
+        if (count("SELECT COUNT(*) FROM archive_version WHERE archive_id=? AND status='DRAFT'", id) != 1
+                || count("SELECT COUNT(*) FROM archive_version WHERE archive_id=? AND status='PENDING_REVIEW'",id) != 0) throw conflict();
         jdbc.update("UPDATE archive_version SET status='PENDING_REVIEW' WHERE archive_id=? AND status='DRAFT'",id);
         jdbc.update("UPDATE archive SET status='PENDING_REVIEW',row_version=row_version+1 WHERE id=?", id);
     }
     @Transactional
-    public void approve(long id, CurrentUser user) {
+    public void approve(long id, long versionId, CurrentUser user) {
         requireAdmin(user); lockArchive(id);
-        Long pending = jdbc.query("SELECT id FROM archive_version WHERE archive_id=? AND status='PENDING_REVIEW' ORDER BY version_number DESC LIMIT 1 FOR UPDATE", rs -> rs.next() ? rs.getLong(1) : null, id);
+        Long pending = jdbc.query("SELECT id FROM archive_version WHERE archive_id=? AND id=? AND status='PENDING_REVIEW' FOR UPDATE", rs -> rs.next() ? rs.getLong(1) : null, id,versionId);
         if (pending == null) throw conflict();
+        jdbc.update("UPDATE archive_version SET status='REJECTED',reviewed_by=?,reviewed_at=NOW() WHERE archive_id=? AND status='PENDING_REVIEW' AND id<>?",user.id(),id,pending);
         jdbc.update("UPDATE archive_version SET status='SUPERSEDED',reviewed_by=?,reviewed_at=NOW() WHERE archive_id=? AND status='AVAILABLE'", user.id(), id);
         jdbc.update("UPDATE archive_version SET status='AVAILABLE',reviewed_by=?,reviewed_at=NOW() WHERE id=?", user.id(), pending);
         jdbc.update("UPDATE archive SET current_version_id=?,status='AVAILABLE',row_version=row_version+1 WHERE id=?", pending, id);
@@ -70,10 +74,13 @@ public class ArchiveService {
         boolean allowed = ("AVAILABLE".equals(old) && (status==ArchiveStatus.MAINTENANCE || status==ArchiveStatus.ARCHIVED)) || ("MAINTENANCE".equals(old) && (status==ArchiveStatus.AVAILABLE || status==ArchiveStatus.ARCHIVED));
         if (!allowed) throw conflict(); jdbc.update("UPDATE archive SET status=?,row_version=row_version+1 WHERE id=?",status.name(),id);
     }
-    public List<Map<String,Object>> list(String query, int page, int size) {
-        int safePage=Math.max(0,page), safeSize=Math.min(Math.max(size,1),100), offset=safePage*safeSize;
+    public ArchivePage<Map<String,Object>> list(String query, int page, int size) {
+        if(page<0 || size<1 || size>100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        long offset=(long)page*size;
         String pattern="%"+(query==null?"":query)+"%";
-        return jdbc.queryForList("SELECT id,title,description,category,status,current_version_id AS currentVersionId,created_at AS createdAt,row_version AS rowVersion FROM archive WHERE title LIKE ? ORDER BY updated_at DESC LIMIT ? OFFSET ?",pattern,safeSize,offset);
+        Long total=jdbc.queryForObject("SELECT COUNT(*) FROM archive WHERE title LIKE ?",Long.class,pattern);
+        List<Map<String,Object>> records=jdbc.queryForList("SELECT id,title,description,category,status,current_version_id AS currentVersionId,created_at AS createdAt,row_version AS rowVersion FROM archive WHERE title LIKE ? ORDER BY updated_at DESC,id DESC LIMIT ? OFFSET ?",pattern,size,offset);
+        return new ArchivePage<>(records,total==null?0:total,page,size);
     }
     public Map<String,Object> detail(long id) {
         Map<String,Object> result=one("SELECT id,title,description,category,status,current_version_id AS currentVersionId,created_at AS createdAt,row_version AS rowVersion FROM archive WHERE id=?",id);
