@@ -18,6 +18,9 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/archives/new', component: () => import('../views/archive/ArchiveEditorView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
   { path: '/archives/:id', component: () => import('../views/archive/ArchiveDetailView.vue') },
   { path: '/archives/:id/edit', component: () => import('../views/archive/ArchiveEditorView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
+  { path: '/loans', component: () => import('../views/loan/MyLoansView.vue') },
+  { path: '/approvals/leader', component: () => import('../views/loan/ApprovalInboxView.vue'), meta: { roles: ['DEPARTMENT_LEADER'], stage: 'LEADER' } },
+  { path: '/approvals/archive', component: () => import('../views/loan/ApprovalInboxView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'], stage: 'ADMIN' } },
   { path: '/forbidden', component: () => import('../views/WorkspaceView.vue') },
 ] })
 export function createAuthGuard(store: RouteStore = auth) {

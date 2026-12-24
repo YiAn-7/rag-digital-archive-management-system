@@ -15,10 +15,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ArchiveAccessIntegrationTest extends AuthControllerTest {
+    private static final String SCHEMA=newSchema();
     private static final Path FILE_ROOT=Path.of("D:/archive-rag-api-test-"+UUID.randomUUID());
     @DynamicPropertySource static void storageRoot(DynamicPropertyRegistry properties) {
+        try { AuthControllerTest.database(properties,SCHEMA); } catch(Exception exception) { throw new IllegalStateException(exception); }
         properties.add("archive.files.root",FILE_ROOT::toString);
     }
+    @AfterAll static void cleanupSchema() throws Exception { AuthControllerTest.cleanup(SCHEMA); }
     @AfterAll static void removeTestFiles() throws Exception {
         if(Files.exists(FILE_ROOT)) try(var paths=Files.walk(FILE_ROOT)) {
             for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);

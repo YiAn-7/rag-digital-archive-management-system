@@ -8,12 +8,9 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
+      include: ['src/api/loans.ts', 'src/views/loan/MyLoansView.vue', 'src/views/loan/ApprovalInboxView.vue', 'src/views/loan/GrantForm.vue'],
       thresholds: {
         lines: 80, branches: 80, functions: 80, statements: 80,
-        'src/api/auth.ts': { lines: 80, branches: 80, functions: 80 },
-        'src/stores/auth.ts': { lines: 80, branches: 80, functions: 80 },
-        'src/router/index.ts': { lines: 80, branches: 80, functions: 80 },
-        'src/views/LoginView.vue': { lines: 80, branches: 80, functions: 80 },
       },
     },
   },

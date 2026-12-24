@@ -25,7 +25,14 @@ class DatabaseMigrationTest {
             try {
                 String url = base + schema + "?serverTimezone=Asia/Shanghai";
                 Flyway flyway = Flyway.configure().dataSource(url, user, password).load();
-                assertThat(flyway.migrate().migrationsExecuted).isEqualTo(3);
+                assertThat(flyway.migrate().migrationsExecuted).isEqualTo(4);
+                try (var connection = DriverManager.getConnection(url, user, password)) {
+                    Set<String> loanTables = new HashSet<>();
+                    try (var result = connection.getMetaData().getTables(schema, null, "%", new String[]{"TABLE"})) {
+                        while (result.next()) loanTables.add(result.getString("TABLE_NAME"));
+                    }
+                    assertThat(loanTables).contains("loan_request", "loan_approval", "archive_grant", "loan_audit");
+                }
                 assertThat(flyway.migrate().migrationsExecuted).isZero();
                 assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
                 try (Connection connection = DriverManager.getConnection(url, user, password)) {

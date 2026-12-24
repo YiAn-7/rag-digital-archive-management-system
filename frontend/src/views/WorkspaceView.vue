@@ -6,7 +6,7 @@ function signOut() { auth.logout(); void router.replace('/login') }
 </script>
 <template>
   <main class="workspace">
-    <aside><div class="brand"><span>档</span>数字档案</div><p class="nav-label">工作空间</p><a class="active" href="/">总览</a><a href="/archives">档案目录</a><a href="/admin">系统管理</a></aside>
+    <aside><div class="brand"><span>档</span>数字档案</div><p class="nav-label">工作空间</p><a class="active" href="/">总览</a><a href="/archives">档案目录</a><a href="/loans">我的借阅</a><a v-if="auth.user.value?.roles.includes('DEPARTMENT_LEADER')" href="/approvals/leader">负责人审批</a><a v-if="auth.user.value?.roles.some((role)=>['ARCHIVE_ADMIN','SYSTEM_ADMIN'].includes(role))" href="/approvals/archive">授权待办</a><a href="/admin">系统管理</a></aside>
     <section class="content"><header><div><p>工作空间 / 总览</p><h1>档案工作台</h1></div><div class="account"><span>{{ auth.user.value?.name }}</span><button @click="signOut">退出登录</button></div></header>
       <section class="welcome"><p>账号已验证</p><h2>{{ auth.user.value?.name }}</h2><p>当前角色：{{ auth.user.value?.roles.join('、') }}</p></section>
       <section v-if="router.currentRoute.value.path === '/forbidden'" class="notice" role="alert">当前账号没有访问此页面的权限。</section>

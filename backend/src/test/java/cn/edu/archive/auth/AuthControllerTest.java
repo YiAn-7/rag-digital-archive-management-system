@@ -5,14 +5,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.sql.DriverManager;
 import java.time.Instant;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -20,23 +18,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-public class AuthControllerTest {
-    static final String SCHEMA = "archive_auth_" + UUID.randomUUID().toString().replace("-", "");
-    static final String BASE = System.getenv("MYSQL_TEST_URL");
-    static final String USER = System.getenv().getOrDefault("MYSQL_TEST_USER", "root");
-    static final String PASSWORD = System.getenv().getOrDefault("MYSQL_TEST_PASSWORD", "");
-    @DynamicPropertySource static void database(DynamicPropertyRegistry properties) throws Exception {
+public abstract class AuthControllerTest {
+    protected static final String BASE = System.getenv("MYSQL_TEST_URL");
+    protected static final String USER = System.getenv().getOrDefault("MYSQL_TEST_USER", "root");
+    protected static final String PASSWORD = System.getenv().getOrDefault("MYSQL_TEST_PASSWORD", "");
+    protected static String newSchema() { return "archive_test_" + UUID.randomUUID().toString().replace("-", ""); }
+    protected static void database(DynamicPropertyRegistry properties,String schema) throws Exception {
         try (var connection = DriverManager.getConnection(BASE, USER, PASSWORD)) {
-            connection.createStatement().execute("CREATE DATABASE " + SCHEMA);
+            connection.createStatement().execute("CREATE DATABASE " + schema);
         }
-        properties.add("spring.datasource.url", () -> BASE + SCHEMA);
+        properties.add("spring.datasource.url", () -> BASE + schema);
         properties.add("spring.datasource.username", () -> USER);
         properties.add("spring.datasource.password", () -> PASSWORD);
         properties.add("archive.jwt.signing-key", () -> "test-only-signing-key-at-least-32-bytes-long");
     }
-    @AfterAll static void cleanup() throws Exception {
+    protected static void cleanup(String schema) throws Exception {
         try (var connection = DriverManager.getConnection(BASE, USER, PASSWORD)) {
-            connection.createStatement().execute("DROP DATABASE " + SCHEMA);
+            connection.createStatement().execute("DROP DATABASE " + schema);
         }
     }
     @Autowired protected MockMvc mvc;
