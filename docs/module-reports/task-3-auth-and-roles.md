@@ -67,4 +67,10 @@ try {
 
 Vite 提示完整 Element Plus 主包超过 500 kB。生产构建已成功，当前继续保留现有依赖与引入方式。本次完成自动化验证，没有保存浏览器截图或人工浏览器验收证据。
 
-实现提交为 `33cf5e8`，提交说明为 `feat: add jwt login and role-based authorization`。发布后可查看对应差异。[查看实现提交](https://github.com/YiAn-7/rag-digital-archive-management-system/commit/33cf5e8)
+## GitHub 交付记录
+
+- [Task 3 认证实现 `33cf5e8`](https://github.com/YiAn-7/rag-digital-archive-management-system/commit/33cf5e88cff539bd58afa2cbffc35ba30dcdff12)
+- [报告链接补充 `a879bda`](https://github.com/YiAn-7/rag-digital-archive-management-system/commit/a879bda2cf8d5af30c35266f1ee60eb7ef766a30)
+- [JWT 安全修复 `df8c7ab`](https://github.com/YiAn-7/rag-digital-archive-management-system/commit/df8c7ab7a21004140a257c24bb7c0e59cb9fd177)
+
+最终远端分支在上传时核验到 `df8c7ab`。本模块自动化 UI 与流程测试通过；本次没有完成浏览器人工视觉验收，也未保存页面截图。登录界面采用简洁蓝灰配色，桌面居中表单，加入必填校验、加载状态、通用错误提示和 480px 窄屏样式；登录后的演示工作台采用侧栏、顶栏、角色卡片布局，并有 640px 响应式折叠。
