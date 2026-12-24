@@ -65,3 +65,5 @@ try {
 当前界面呈现登录身份和角色工作区，档案管理页面属于后续模块。方法级管理接口测试使用测试控制器，后续业务控制器需声明相应服务端权限。注销清除本地会话，已签发 JWT 最长保留 30 分钟效力，账号停用/删除会立即阻止其请求。改密功能、刷新令牌、验证码和登录限流属于后续扩展。
 
 Vite 提示完整 Element Plus 主包超过 500 kB。生产构建已成功，当前继续保留现有依赖与引入方式。本次完成自动化验证，没有保存浏览器截图或人工浏览器验收证据。
+
+实现提交为 `33cf5e8`，提交说明为 `feat: add jwt login and role-based authorization`。发布后可查看对应差异。[查看实现提交](https://github.com/YiAn-7/rag-digital-archive-management-system/commit/33cf5e8)
