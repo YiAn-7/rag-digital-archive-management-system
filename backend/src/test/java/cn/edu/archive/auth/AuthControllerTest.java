@@ -23,17 +23,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class AuthControllerTest {
     static final String SCHEMA = "archive_auth_" + UUID.randomUUID().toString().replace("-", "");
     static final String BASE = System.getenv("MYSQL_TEST_URL");
+    static final String USER = System.getenv().getOrDefault("MYSQL_TEST_USER", "root");
+    static final String PASSWORD = System.getenv().getOrDefault("MYSQL_TEST_PASSWORD", "");
     @DynamicPropertySource static void database(DynamicPropertyRegistry properties) throws Exception {
-        try (var connection = DriverManager.getConnection(BASE, "root", "")) {
+        try (var connection = DriverManager.getConnection(BASE, USER, PASSWORD)) {
             connection.createStatement().execute("CREATE DATABASE " + SCHEMA);
         }
         properties.add("spring.datasource.url", () -> BASE + SCHEMA);
-        properties.add("spring.datasource.username", () -> "root");
-        properties.add("spring.datasource.password", () -> "");
+        properties.add("spring.datasource.username", () -> USER);
+        properties.add("spring.datasource.password", () -> PASSWORD);
         properties.add("archive.jwt.signing-key", () -> "test-only-signing-key-at-least-32-bytes-long");
     }
     @AfterAll static void cleanup() throws Exception {
-        try (var connection = DriverManager.getConnection(BASE, "root", "")) {
+        try (var connection = DriverManager.getConnection(BASE, USER, PASSWORD)) {
             connection.createStatement().execute("DROP DATABASE " + SCHEMA);
         }
     }

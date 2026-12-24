@@ -25,7 +25,7 @@ class DatabaseMigrationTest {
             try {
                 String url = base + schema + "?serverTimezone=Asia/Shanghai";
                 Flyway flyway = Flyway.configure().dataSource(url, user, password).load();
-                assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
+                assertThat(flyway.migrate().migrationsExecuted).isEqualTo(3);
                 assertThat(flyway.migrate().migrationsExecuted).isZero();
                 assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
                 try (Connection connection = DriverManager.getConnection(url, user, password)) {

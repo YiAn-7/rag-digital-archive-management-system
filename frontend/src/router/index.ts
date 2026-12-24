@@ -14,6 +14,10 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/login', component: () => import('../views/LoginView.vue'), meta: { public: true } },
   { path: '/', component: () => import('../views/WorkspaceView.vue') },
   { path: '/admin', component: () => import('../views/WorkspaceView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
+  { path: '/archives', component: () => import('../views/archive/ArchiveListView.vue') },
+  { path: '/archives/new', component: () => import('../views/archive/ArchiveEditorView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
+  { path: '/archives/:id', component: () => import('../views/archive/ArchiveDetailView.vue') },
+  { path: '/archives/:id/edit', component: () => import('../views/archive/ArchiveEditorView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
   { path: '/forbidden', component: () => import('../views/WorkspaceView.vue') },
 ] })
 export function createAuthGuard(store: RouteStore = auth) {

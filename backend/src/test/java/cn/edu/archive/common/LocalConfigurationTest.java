@@ -25,7 +25,7 @@ class LocalConfigurationTest {
                     "--spring.datasource.url=" + base + schema + "?serverTimezone=Asia/Shanghai",
                     "--spring.datasource.username=" + user, "--spring.datasource.password=" + password,
                     "--archive.jwt.signing-key=test-only-signing-key-at-least-32-bytes-long")) {
-                assertThat(context.getBean(Flyway.class).info().current().getVersion().toString()).isEqualTo("2");
+                assertThat(context.getBean(Flyway.class).info().current().getVersion().toString()).isEqualTo("3");
                 try (var connection = context.getBean(javax.sql.DataSource.class).getConnection();
                      var rows = connection.createStatement().executeQuery("SELECT count(*) FROM sys_user")) {
                     assertThat(rows.next()).isTrue();
