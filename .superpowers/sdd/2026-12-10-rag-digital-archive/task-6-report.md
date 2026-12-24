@@ -30,3 +30,12 @@ JaCoCo 解析包 40/40 行、30/36 分支（100%/83.3%），分块包 65/68 行�
 ## 提交
 
 `a52cb41 feat: 增加文档解析与可追踪分块`
+
+## 独立复核修正
+
+- 分块器计算重叠后会考虑下一段落的长度，必要时按可用空间缩短重叠，避免生成超过配置上限的 chunk。回归样例 max 10、overlap 3、输入 8/4/8 code point，所有结果均不超过 10。
+- 解析输入限制为 20 MiB。Tika 文本限制默认 2,000,000 字符，PDF 限制默认 1,000 页。Tika `SecureContentHandler` 设置 64 MiB 输出、100:1 压缩比、40 层 XML 深度、10 层包条目深度。DOCX ZIP 预检验证 10,000 条目上限、64 MiB 未压缩总量以及对大于 1 MiB 单条目执行 100:1 压缩比限制。POI `ZipSecureFile` 限制属于 JVM 全局，设置为 100:1、64 MiB、10,000 条目、2,000,000 字符。
+- 复核回归测试覆盖 13 项解析器与分块器行为。生成的高压缩比 DOCX 小于 10 KiB、逻辑文本 2 MB，解析按 413 拒绝。
+- 最终 `mvn -B -f backend/pom.xml '-Dmaven.repo.local=D:/maven/repository' '-Djava.io.tmpdir=D:/archive-rag-mysql-test/tmp' clean verify` 通过 84 项测试，无失败、错误或跳过。
+- 修正后解析包覆盖 112/119 行、52/64 分支（94.1%/81.3%），分块包覆盖 71/73 行、39/48 分支（97.3%/81.3%）。全部覆盖率 gate 通过。
+- 复核修正提交待写。

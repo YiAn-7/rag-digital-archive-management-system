@@ -41,7 +41,11 @@ public class DocumentChunker {
             int separator = pending.isEmpty() ? 0 : 1;
             if (!pending.isEmpty() && length + separator + points > maxCodePoints) {
                 emit(chunks, pending);
-                pending = overlap(pending);
+                List<ParsedBlock> previous = pending;
+                pending = new ArrayList<>();
+                length = 0;
+                int availableOverlap = maxCodePoints - points - 1;
+                if (availableOverlap > 0) pending = overlap(previous, availableOverlap);
                 length = joinedLength(pending);
                 separator = pending.isEmpty() ? 0 : 1;
             }
@@ -71,14 +75,15 @@ public class DocumentChunker {
         }
     }
 
-    private List<ParsedBlock> overlap(List<ParsedBlock> blocks) {
-        if (overlapCodePoints == 0 || blocks.isEmpty()) return new ArrayList<>();
+    private List<ParsedBlock> overlap(List<ParsedBlock> blocks, int maximumOverlap) {
+        if (overlapCodePoints == 0 || maximumOverlap < 1 || blocks.isEmpty()) return new ArrayList<>();
         List<ParsedBlock> tail = new ArrayList<>();
         int length = 0;
-        for (int index = blocks.size() - 1; index >= 0 && length < overlapCodePoints; index--) {
+        int targetLength = Math.min(overlapCodePoints, maximumOverlap);
+        for (int index = blocks.size() - 1; index >= 0 && length < targetLength; index--) {
             ParsedBlock block = blocks.get(index);
             int blockLength = block.text().codePointCount(0, block.text().length());
-            int remaining = overlapCodePoints - length;
+            int remaining = targetLength - length;
             String text = blockLength > remaining
                     ? new String(block.text().codePoints().skip(blockLength - remaining).toArray(), 0, remaining)
                     : block.text();

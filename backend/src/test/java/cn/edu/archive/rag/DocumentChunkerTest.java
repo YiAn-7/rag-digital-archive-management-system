@@ -55,8 +55,21 @@ class DocumentChunkerTest {
         var chunks = new DocumentChunker(8, 3).chunk(new ParsedDocument(java.util.List.of(
                 new ParsedBlock("甲乙丙", 1, 1), new ParsedBlock("丁戊己", 1, 2),
                 new ParsedBlock("🙂🙃😉😊😎🤩", 1, 3))));
-        assertThat(chunks).extracting(chunk -> chunk.text()).containsExactly("甲乙丙 丁戊己", "丁戊己 🙂🙃😉😊😎🤩");
+        assertThat(chunks).extracting(chunk -> chunk.text()).containsExactly("甲乙丙 丁戊己", "己 🙂🙃😉😊😎🤩");
         assertThat(chunks.get(1).paragraphStart()).isEqualTo(2);
         assertThat(chunks.get(1).paragraphEnd()).isEqualTo(3);
+    }
+
+    @Test
+    void keepsChunksWithinMaximumAfterOverlapPrecedesANewParagraph() {
+        var chunker = new DocumentChunker(10, 3);
+        var chunks = chunker.chunk(new ParsedDocument(java.util.List.of(
+                new ParsedBlock("abcdefgh", 1, 1),
+                new ParsedBlock("ijkl", 1, 2),
+                new ParsedBlock("mnopqrst", 1, 3))));
+
+        assertThat(chunks).extracting(chunk -> chunk.text()).containsExactly("abcdefgh", "fgh ijkl", "l mnopqrst");
+        assertThat(chunks).allSatisfy(chunk ->
+                assertThat(chunk.text().codePointCount(0, chunk.text().length())).isLessThanOrEqualTo(10));
     }
 }

@@ -41,6 +41,15 @@ final class DocumentFixtureFactory implements AutoCloseable {
         return path;
     }
 
+    Path compressedDocx() throws IOException {
+        Path path = root.resolve("compressed.docx");
+        try (var document = new XWPFDocument(); var output = Files.newOutputStream(path)) {
+            document.createParagraph().createRun().setText("a".repeat(2_000_000));
+            document.write(output);
+        }
+        return path;
+    }
+
     private Path pdf(String name, List<String> pageText) throws IOException {
         Path path = root.resolve(name);
         try (var document = new PDDocument()) {
