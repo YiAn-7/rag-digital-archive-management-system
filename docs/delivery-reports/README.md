@@ -9,6 +9,7 @@
 | Task 1 工程基础 | [交付汇报](task-1-foundation-delivery.md) | `3a84e1e` |
 | Task 2 数据库与接口契约 | [交付汇报](task-2-database-api-delivery.md) | `5672cca` |
 | Task 3 登录认证与角色权限 | [交付汇报](task-3-auth-roles-delivery.md) | `df8c7ab` |
+| Task 4 档案建档与版本审核 | [交付汇报](task-4-archive-version-delivery.md) | 待复审提交推送 |
 
 详细测试记录另见 [模块技术报告](../module-reports/)。UI 的统一要求见 [界面方向与调研](../design/ui-direction.md)。
 
