@@ -1,6 +1,8 @@
 package cn.edu.archive.rag;
 
 import cn.edu.archive.rag.index.IndexJobService;
+import cn.edu.archive.rag.answer.AnswerHistoryRepository;
+import cn.edu.archive.rag.answer.Citation;
 import cn.edu.archive.rag.chunk.DocumentChunker;
 import java.sql.DriverManager;
 import java.util.UUID;
@@ -23,7 +25,7 @@ class IndexJobSchemaTest {
             admin.createStatement().execute("CREATE DATABASE " + schema);
             try {
                 String url = base + schema + "?serverTimezone=Asia/Shanghai";
-                assertThat(Flyway.configure().dataSource(url, user, password).load().migrate().migrationsExecuted).isEqualTo(5);
+                assertThat(Flyway.configure().dataSource(url, user, password).load().migrate().migrationsExecuted).isEqualTo(6);
                 var dataSource = new DriverManagerDataSource(url, user, password);
                 var jdbc = new JdbcTemplate(dataSource);
                 jdbc.update("INSERT INTO sys_department(id,name) VALUES(901,'Task six test')");
@@ -32,6 +34,15 @@ class IndexJobSchemaTest {
                 jdbc.update("INSERT INTO archive_file(id,storage_key,sha256,size_bytes,media_type) VALUES(901,?,'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',1,'text/plain')", UUID.randomUUID().toString());
                 jdbc.update("INSERT INTO archive_version(id,archive_id,version_number,original_filename,file_id,uploaded_by) VALUES(901,901,1,'fixture.txt',901,901)");
                 var jobs = new IndexJobService(jdbc);
+                long qaId = new AnswerHistoryRepository(jdbc).save(901, "fixture question", "fixture answer [1]",
+                        "deepseek-chat", 12, false, java.util.List.of(new Citation(901, "Task six test", 901,
+                                "v1", "verified chunk", 1, 1, 1, "901-0-hash")));
+                assertThat(jdbc.queryForObject("SELECT refused FROM rag_qa_record WHERE id=?", Boolean.class, qaId)).isFalse();
+                assertThat(jdbc.queryForObject("SELECT quote FROM rag_qa_citation WHERE qa_id=?", String.class, qaId))
+                        .isEqualTo("verified chunk");
+                long refusedId = new AnswerHistoryRepository(jdbc).save(901, "unsupported question", "no evidence",
+                        "deepseek-chat", 0, true, null);
+                assertThat(jdbc.queryForObject("SELECT refused FROM rag_qa_record WHERE id=?", Boolean.class, refusedId)).isTrue();
 
                 long first = jobs.enqueue(901);
                 assertThatThrownBy(() -> jobs.enqueue(901)).isInstanceOf(IllegalStateException.class);

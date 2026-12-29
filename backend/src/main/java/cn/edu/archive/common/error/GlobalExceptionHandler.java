@@ -60,6 +60,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case 403 -> ApiError.ACCESS_DENIED;
             case 404 -> ApiError.NOT_FOUND;
             case 409 -> ApiError.CONFLICT;
+            case 502, 503 -> ApiError.SERVICE_UNAVAILABLE;
             default -> ApiError.INTERNAL_ERROR;
         };
         return error(error, request);

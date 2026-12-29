@@ -8,7 +8,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
-      include: ['src/api/loans.ts', 'src/views/loan/MyLoansView.vue', 'src/views/loan/ApprovalInboxView.vue', 'src/views/loan/GrantForm.vue'],
+      include: ['src/api/loans.ts', 'src/views/loan/MyLoansView.vue', 'src/views/loan/ApprovalInboxView.vue', 'src/views/loan/GrantForm.vue', 'src/api/rag.ts', 'src/views/rag/AskView.vue', 'src/components/rag/CitationCard.vue'],
       thresholds: {
         lines: 80, branches: 80, functions: 80, statements: 80,
       },
