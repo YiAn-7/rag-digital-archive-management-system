@@ -23,4 +23,10 @@ public class ArchiveVersionDocumentSource {
         if (!path.startsWith(root)) throw new IllegalArgumentException("Stored document path is invalid");
         return path;
     }
+
+    public long archiveIdForVersion(long versionId) {
+        Long archiveId = jdbc.queryForObject("SELECT archive_id FROM archive_version WHERE id=?", Long.class, versionId);
+        if (archiveId == null || archiveId < 1) throw new IllegalArgumentException("Archive version is unavailable");
+        return archiveId;
+    }
 }

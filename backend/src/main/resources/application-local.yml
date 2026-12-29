@@ -12,8 +12,15 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
 archive:
+  rag:
+    embedding-model: ${EMBEDDING_MODEL:}
+    embedding-dimensions: ${EMBEDDING_DIMENSIONS:0}
+    embedding-batch-size: ${EMBEDDING_BATCH_SIZE:32}
+    embedding-connect-timeout: ${EMBEDDING_CONNECT_TIMEOUT:3s}
+    embedding-read-timeout: ${EMBEDDING_READ_TIMEOUT:20s}
   milvus:
     uri: ${MILVUS_URI:http://127.0.0.1:19530}
     token: ${MILVUS_TOKEN:}
+    collection: ${MILVUS_COLLECTION:archive_chunks_v1}
   files:
     root: ${ARCHIVE_FILE_ROOT:D:/archive-rag-files}
