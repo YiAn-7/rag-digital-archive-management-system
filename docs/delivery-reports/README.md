@@ -12,6 +12,7 @@
 | Task 4 档案建档与版本审核 | [交付汇报](task-4-archive-version-delivery.md) | `052a53f` |
 | Task 5 借阅审批与档案授权 | [交付汇报](task-5-loan-access-delivery.md) | `2c4a9eb` |
 | Task 6 文档解析与可追踪分块 | [交付汇报](task-6-document-processing-delivery.md) | `07fd18a` |
+| Task 7 百炼 Embedding 与 Milvus 向量索引 | [交付汇报](task-7-vector-indexing-delivery.md) | `17ccc0a` |
 
 详细测试记录另见 [模块技术报告](../module-reports/)。UI 的统一要求见 [界面方向与调研](../design/ui-direction.md)。
 
