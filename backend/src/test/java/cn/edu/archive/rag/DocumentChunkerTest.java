@@ -72,4 +72,17 @@ class DocumentChunkerTest {
         assertThat(chunks).allSatisfy(chunk ->
                 assertThat(chunk.text().codePointCount(0, chunk.text().length())).isLessThanOrEqualTo(10));
     }
+
+    @Test
+    void countsParagraphSeparatorsInsideOverlapBudget() {
+        var chunker = new DocumentChunker(10, 4);
+        var chunks = chunker.chunk(new ParsedDocument(java.util.List.of(
+                new ParsedBlock("abc", 1, 1),
+                new ParsedBlock("def", 1, 2),
+                new ParsedBlock("ghijk", 1, 3))));
+
+        assertThat(chunks).extracting(chunk -> chunk.text()).containsExactly("abc def", "def ghijk");
+        assertThat(chunks).allSatisfy(chunk ->
+                assertThat(chunk.text().codePointCount(0, chunk.text().length())).isLessThanOrEqualTo(10));
+    }
 }

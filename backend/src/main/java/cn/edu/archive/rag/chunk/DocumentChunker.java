@@ -80,15 +80,18 @@ public class DocumentChunker {
         List<ParsedBlock> tail = new ArrayList<>();
         int length = 0;
         int targetLength = Math.min(overlapCodePoints, maximumOverlap);
-        for (int index = blocks.size() - 1; index >= 0 && length < targetLength; index--) {
+        for (int index = blocks.size() - 1; index >= 0; index--) {
             ParsedBlock block = blocks.get(index);
             int blockLength = block.text().codePointCount(0, block.text().length());
-            int remaining = targetLength - length;
+            int separator = tail.isEmpty() ? 0 : 1;
+            int remaining = targetLength - length - separator;
+            if (remaining < 1) break;
             String text = blockLength > remaining
                     ? new String(block.text().codePoints().skip(blockLength - remaining).toArray(), 0, remaining)
                     : block.text();
             tail.add(0, new ParsedBlock(text, block.pageNumber(), block.paragraphNumber()));
-            length += text.codePointCount(0, text.length()) + (tail.size() > 1 ? 1 : 0);
+            length += text.codePointCount(0, text.length()) + separator;
+            if (blockLength > remaining) break;
         }
         return tail;
     }

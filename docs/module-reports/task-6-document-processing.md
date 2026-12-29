@@ -16,8 +16,6 @@ DOCX 与 TXT 的非空文本行按文件顺序编号，作为段落位置。PDF 
 mvn -B -f backend/pom.xml '-Dmaven.repo.local=D:/maven/repository' '-Djava.io.tmpdir=D:/archive-rag-mysql-test/tmp' '-Dtest=DocumentParserTest,DocumentChunkerTest,IndexJobSchemaTest' test
 ```
 
-回归修正 focused GREEN 通过 13 项解析器和分块器测试。压缩 DOCX 测试由 POI 生成，含 2 MB 可压缩正文，压缩文件小于 10 KiB，并确认返回 413。另验证配置值错误、20 MiB 输入限制、PDF 页数和字符限制、DOCX/文本/PDF 无内容和损坏 ZIP。分块测试确认最大长度 10、重叠 3 时遇到 8 code point 新段落会缩减重叠，使所有 chunk 不超过 10。
+解析器、分块器和索引任务 schema 的 15 项专项测试均包含在最终全量验证中。压缩 DOCX 测试由 POI 生成，含 2 MB 可压缩正文，压缩文件小于 10 KiB，并确认返回 413。另验证配置值错误、20 MiB 输入限制、PDF 页数和字符限制、DOCX/文本/PDF 无内容和损坏 ZIP。分块测试确认重叠遇到新段落时会缩减，并计入多段落间隔空格，所有 chunk 不超过配置上限。
 
-最终命令 `mvn -B -f backend/pom.xml '-Dmaven.repo.local=D:/maven/repository' '-Djava.io.tmpdir=D:/archive-rag-mysql-test/tmp' clean verify` 通过 84 项测试，无失败、错误或跳过。解析包 JaCoCo 覆盖 112/119 行、52/64 分支（94.1%/81.3%），分块包覆盖 71/73 行、39/48 分支（97.3%/81.3%），所有覆盖率门槛通过。
-
-最终 JaCoCo 结果如下。解析包 40/40 行、30/36 分支（100%/83.3%）；分块包 65/68 行、36/44 分支（95.6%/81.8%）。两包均超过 80% 门槛，全部覆盖率规则通过。
+修正后最终命令 `mvn -B -f backend/pom.xml '-Dmaven.repo.local=D:/maven/repository' '-Djava.io.tmpdir=D:/archive-rag-mysql-test/tmp' clean verify` 通过 85 项测试，无失败、错误或跳过。解析包 JaCoCo 覆盖 112/119 行、52/64 分支（94.1%/81.3%），分块包覆盖 74/76 行、42/50 分支（97.4%/84.0%），所有覆盖率门槛通过。测试使用独立 MySQL 实例，各集成测试只创建和清理自身 UUID schema。
