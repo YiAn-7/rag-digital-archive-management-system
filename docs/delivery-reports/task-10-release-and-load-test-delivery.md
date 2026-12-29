@@ -6,4 +6,4 @@
 
 本次未启用借阅和在线 RAG 压测：隔离演示库没有已批准档案/授权，百炼、聊天模型、Redis、Milvus 未配置为可用在线依赖。完整环境、运行步骤和限制见 [Task 10 技术报告](../module-reports/task-10-release-and-load-test.md)。
 
-本机入口为 `http://127.0.0.1:5173/`；部署及演示说明见 [本机部署](../local-deployment.md) 和 [答辩演示脚本](../demo-script.md)。GitHub 中文提交链接将在推送后补入。
+本机入口为 `http://127.0.0.1:5173/`；部署及演示说明见 [本机部署](../local-deployment.md) 和 [答辩演示脚本](../demo-script.md)。代码与中文说明已推送到 `codex/archive-rag`：[Task 10 测试提交 f19d772](https://github.com/YiAn-7/rag-digital-archive-management-system/commit/f19d77217a05ba393af1b51f5ff13ca60b0cd42e)。

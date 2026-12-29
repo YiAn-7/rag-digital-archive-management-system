@@ -15,7 +15,7 @@
 | Task 7 百炼 Embedding 与 Milvus 向量索引 | [交付汇报](task-7-vector-indexing-delivery.md) | `17ccc0a` |
 | Task 8 权限安全 RAG 问答 | [交付汇报](task-8-secure-rag-delivery.md) | `02d6148` |
 | Task 9 管理界面、审计与 RAG 评测集 | [交付汇报](task-9-audit-evaluation-delivery.md) | `7982318` |
-| Task 10 并发、故障降级与本机演示 | [交付汇报](task-10-release-and-load-test-delivery.md) | 待推送 |
+| Task 10 并发、故障降级与本机演示 | [交付汇报](task-10-release-and-load-test-delivery.md) | `f19d772` |
 
 详细测试记录另见 [模块技术报告](../module-reports/)。UI 的统一要求见 [界面方向与调研](../design/ui-direction.md)。
 
