@@ -1,5 +1,8 @@
 package cn.edu.archive.common.error;
 
+import cn.edu.archive.audit.AuditService;
+import cn.edu.archive.auth.model.CurrentUser;
+import cn.edu.archive.common.trace.TraceIdFilter;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +22,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private final AuditService audit;
+    public GlobalExceptionHandler(AuditService audit){this.audit=audit;}
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
@@ -49,6 +54,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<Object> accessDenied(AccessDeniedException exception, ServletWebRequest request) {
+        recordDenied(request);
         return error(ApiError.ACCESS_DENIED, request);
     }
 
@@ -75,5 +81,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private ResponseEntity<Object> error(ApiError error, ServletWebRequest request) {
         return ResponseEntity.status(error.status()).body(error.response(request.getRequest()));
+    }
+
+    private void recordDenied(ServletWebRequest request){
+        try {
+            var authentication=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            Object principal=authentication==null?null:authentication.getPrincipal();
+            Long actor=principal instanceof CurrentUser user?user.id():null;
+            Object trace=request.getRequest().getAttribute(TraceIdFilter.ATTRIBUTE);
+            audit.record(actor,"REQUEST_DENIED","API_REQUEST",null,"DENIED",trace instanceof String value&&!value.isBlank()?value:"access-denied");
+        } catch(RuntimeException ignored) { }
     }
 }

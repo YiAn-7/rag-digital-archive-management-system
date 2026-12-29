@@ -1,6 +1,7 @@
 package cn.edu.archive.rag.api;
 
 import cn.edu.archive.auth.model.CurrentUser;
+import cn.edu.archive.audit.AuditService;
 import cn.edu.archive.common.trace.TraceIdFilter;
 import cn.edu.archive.rag.answer.AnswerService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,11 +16,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/rag")
 public class AskController {
     private final AnswerService answers;
-    public AskController(AnswerService answers) { this.answers = answers; }
+    private final AuditService audit;
+    public AskController(AnswerService answers, AuditService audit) { this.answers = answers; this.audit = audit; }
 
     @PostMapping("/ask")
     public AskResponse ask(@Valid @RequestBody AskRequest request, Authentication authentication, HttpServletRequest servletRequest) {
         CurrentUser user = (CurrentUser) authentication.getPrincipal();
-        return answers.ask(user.id(), request, (String) servletRequest.getAttribute(TraceIdFilter.ATTRIBUTE));
+        String traceId = (String) servletRequest.getAttribute(TraceIdFilter.ATTRIBUTE);
+        AskResponse response = answers.ask(user.id(), request, traceId);
+        audit.recordWithCitations(user.id(), "RAG_ASK", "RAG_QA", null, "SUCCESS", traceId,
+                response.citations().stream().map(citation -> citation.chunkId()).toList());
+        return response;
     }
 }

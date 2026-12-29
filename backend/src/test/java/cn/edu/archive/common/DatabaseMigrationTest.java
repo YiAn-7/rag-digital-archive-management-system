@@ -25,13 +25,13 @@ class DatabaseMigrationTest {
             try {
                 String url = base + schema + "?serverTimezone=Asia/Shanghai";
                 Flyway flyway = Flyway.configure().dataSource(url, user, password).load();
-                assertThat(flyway.migrate().migrationsExecuted).isEqualTo(6);
+                assertThat(flyway.migrate().migrationsExecuted).isEqualTo(7);
                 try (var connection = DriverManager.getConnection(url, user, password)) {
                     Set<String> loanTables = new HashSet<>();
                     try (var result = connection.getMetaData().getTables(schema, null, "%", new String[]{"TABLE"})) {
                         while (result.next()) loanTables.add(result.getString("TABLE_NAME"));
                     }
-                    assertThat(loanTables).contains("loan_request", "loan_approval", "archive_grant", "loan_audit", "rag_index_job", "rag_chunk_metadata", "rag_qa_record", "rag_qa_citation");
+                    assertThat(loanTables).contains("loan_request", "loan_approval", "archive_grant", "loan_audit", "rag_index_job", "rag_chunk_metadata", "rag_qa_record", "rag_qa_citation", "sys_audit_event", "sys_audit_citation", "archive_inventory_check");
                     try (var statement = connection.prepareStatement("SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index SEPARATOR ',') FROM information_schema.statistics WHERE table_schema=? AND table_name='loan_request' AND index_name='ix_loan_renewal_status'")) {
                         statement.setString(1,schema);
                         try (var row=statement.executeQuery()) { assertThat(row.next()).isTrue(); assertThat(row.getString(1)).isEqualTo("renewal_of,status"); }

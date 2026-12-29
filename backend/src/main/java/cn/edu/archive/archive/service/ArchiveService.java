@@ -4,12 +4,15 @@ import cn.edu.archive.archive.model.ArchiveStatus;
 import cn.edu.archive.archive.model.ArchiveVersion;
 import cn.edu.archive.archive.model.ArchivePage;
 import cn.edu.archive.auth.model.CurrentUser;
+import cn.edu.archive.rag.index.IndexJobService;
+import cn.edu.archive.rag.index.IndexJobWorker;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -19,7 +22,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class ArchiveService {
     private final JdbcTemplate jdbc;
     private final ArchiveFileStorage storage;
-    public ArchiveService(JdbcTemplate jdbc, ArchiveFileStorage storage) { this.jdbc = jdbc; this.storage = storage; }
+    private final IndexJobService indexJobs;
+    private final IndexJobWorker indexWorker;
+    @Autowired public ArchiveService(JdbcTemplate jdbc,ArchiveFileStorage storage,IndexJobService indexJobs,IndexJobWorker indexWorker){this.jdbc=jdbc;this.storage=storage;this.indexJobs=indexJobs;this.indexWorker=indexWorker;}
+    public ArchiveService(JdbcTemplate jdbc,ArchiveFileStorage storage){this.jdbc=jdbc;this.storage=storage;this.indexJobs=null;this.indexWorker=null;}
 
     @Transactional
     public long create(String title, String description, String category, CurrentUser user) {
@@ -67,6 +73,7 @@ public class ArchiveService {
         jdbc.update("UPDATE archive_version SET status='SUPERSEDED',reviewed_by=?,reviewed_at=NOW() WHERE archive_id=? AND status='AVAILABLE'", user.id(), id);
         jdbc.update("UPDATE archive_version SET status='AVAILABLE',reviewed_by=?,reviewed_at=NOW() WHERE id=?", user.id(), pending);
         jdbc.update("UPDATE archive SET current_version_id=?,status='AVAILABLE',row_version=row_version+1 WHERE id=?", pending, id);
+        if(indexJobs!=null&&indexWorker!=null){long jobId=indexJobs.enqueue(pending);TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void afterCommit(){indexWorker.submit(jobId);}});}
     }
     @Transactional
     public void changeStatus(long id, ArchiveStatus status, CurrentUser user) {

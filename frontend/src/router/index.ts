@@ -13,7 +13,6 @@ export async function authorizeRoute(to: Pick<RouteLocationNormalized, 'path' | 
 const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/login', component: () => import('../views/LoginView.vue'), meta: { public: true } },
   { path: '/', component: () => import('../views/WorkspaceView.vue') },
-  { path: '/admin', component: () => import('../views/WorkspaceView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
   { path: '/archives', component: () => import('../views/archive/ArchiveListView.vue') },
   { path: '/archives/new', component: () => import('../views/archive/ArchiveEditorView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
   { path: '/archives/:id', component: () => import('../views/archive/ArchiveDetailView.vue') },
@@ -22,6 +21,11 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/rag', component: () => import('../views/rag/AskView.vue') },
   { path: '/approvals/leader', component: () => import('../views/loan/ApprovalInboxView.vue'), meta: { roles: ['DEPARTMENT_LEADER'], stage: 'LEADER' } },
   { path: '/approvals/archive', component: () => import('../views/loan/ApprovalInboxView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'], stage: 'ADMIN' } },
+  { path: '/admin', component: () => import('../views/admin/StatisticsView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
+  { path: '/admin/users', component: () => import('../views/admin/UserManagementView.vue'), meta: { roles: ['SYSTEM_ADMIN'] } },
+  { path: '/admin/roles', component: () => import('../views/admin/RoleManagementView.vue'), meta: { roles: ['SYSTEM_ADMIN'] } },
+  { path: '/admin/audit', component: () => import('../views/admin/AuditView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
+  { path: '/admin/operations', component: () => import('../views/admin/ArchiveOperationsView.vue'), meta: { roles: ['SYSTEM_ADMIN', 'ARCHIVE_ADMIN'] } },
   { path: '/forbidden', component: () => import('../views/WorkspaceView.vue') },
 ] })
 export function createAuthGuard(store: RouteStore = auth) {

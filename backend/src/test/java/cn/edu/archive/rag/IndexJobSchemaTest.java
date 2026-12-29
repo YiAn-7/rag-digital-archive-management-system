@@ -25,7 +25,7 @@ class IndexJobSchemaTest {
             admin.createStatement().execute("CREATE DATABASE " + schema);
             try {
                 String url = base + schema + "?serverTimezone=Asia/Shanghai";
-                assertThat(Flyway.configure().dataSource(url, user, password).load().migrate().migrationsExecuted).isEqualTo(6);
+                assertThat(Flyway.configure().dataSource(url, user, password).load().migrate().migrationsExecuted).isEqualTo(7);
                 var dataSource = new DriverManagerDataSource(url, user, password);
                 var jdbc = new JdbcTemplate(dataSource);
                 jdbc.update("INSERT INTO sys_department(id,name) VALUES(901,'Task six test')");
