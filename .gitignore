@@ -12,3 +12,4 @@ logs/
 *.log
 uploads/
 archive-files/
+output/

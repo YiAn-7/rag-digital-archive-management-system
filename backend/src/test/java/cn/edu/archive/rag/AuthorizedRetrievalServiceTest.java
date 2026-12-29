@@ -19,6 +19,8 @@ import cn.edu.archive.rag.vector.VectorSearchFilter;
 import cn.edu.archive.rag.vector.VectorSearchHit;
 import cn.edu.archive.rag.vector.VectorStore;
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -95,22 +97,37 @@ class AuthorizedRetrievalServiceTest {
         when(access.authorizedVersions(eq(101L), eq(null), any())).thenReturn(List.of(
                 new ArchiveAccessService.AuthorizedVersion(1, 11, "Archive", "v1")));
         when(embeddings.embed(any())).thenReturn(List.of(new float[] {Float.NaN}));
-        assertThatThrownBy(() -> retrieval.retrieve(101, "question", new RetrievalFilter(null, null)))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("embedding");
+        assertUnavailable(() -> retrieval.retrieve(101, "question", new RetrievalFilter(null, null)));
         when(embeddings.embed(any())).thenReturn(List.of(new float[0]));
-        assertThatThrownBy(() -> retrieval.retrieve(101, "question", new RetrievalFilter(null, null)))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("embedding");
+        assertUnavailable(() -> retrieval.retrieve(101, "question", new RetrievalFilter(null, null)));
         when(embeddings.embed(any())).thenReturn(null);
-        assertThatThrownBy(() -> retrieval.retrieve(101, "question", new RetrievalFilter(null, null)))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("embedding");
-        when(embeddings.embed(any())).thenReturn(List.of(new float[] {0.2f}));
+        assertUnavailable(() -> retrieval.retrieve(101, "question", new RetrievalFilter(null, null)));
+        org.mockito.Mockito.doReturn(List.of(new float[] {0.2f})).when(embeddings).embed(any());
         when(vectors.search(any(), any(), anyInt())).thenReturn(null);
-        assertThat(retrieval.retrieve(101, "question", new RetrievalFilter(null, null))).isEmpty();
+        assertUnavailable(() -> retrieval.retrieve(101, "question", new RetrievalFilter(null, null)));
         when(vectors.search(any(), any(), anyInt())).thenReturn(java.util.Arrays.asList((VectorSearchHit) null));
         assertThat(retrieval.retrieve(101, "question", new RetrievalFilter(null, null))).isEmpty();
     }
 
+    @Test
+    void providerExceptionsBecomeSanitizedUnavailableResponses() {
+        when(access.authorizedVersions(eq(101L), eq(null), any())).thenReturn(List.of(
+                new ArchiveAccessService.AuthorizedVersion(1, 11, "Archive", "v1")));
+        when(embeddings.embed(any())).thenThrow(new IllegalStateException("secret provider body"));
+        assertUnavailable(() -> retrieval.retrieve(101, "question", new RetrievalFilter(null, null)));
+        org.mockito.Mockito.doReturn(List.of(new float[] {0.2f})).when(embeddings).embed(any());
+        when(vectors.search(any(), any(), anyInt())).thenThrow(new IllegalStateException("private Milvus details"));
+        assertUnavailable(() -> retrieval.retrieve(101, "question", new RetrievalFilter(null, null)));
+    }
+
     private VectorSearchHit hit(String id, long archiveId, long versionId, float score) {
         return new VectorSearchHit(id, archiveId, versionId, 0, "evidence", 1, 1, 1, "hash", "model", score);
+    }
+
+    private void assertUnavailable(org.assertj.core.api.ThrowableAssert.ThrowingCallable action) {
+        assertThatThrownBy(action).isInstanceOf(ResponseStatusException.class)
+                .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode())
+                        .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE))
+                .hasMessageNotContaining("secret provider body").hasMessageNotContaining("private Milvus details");
     }
 }

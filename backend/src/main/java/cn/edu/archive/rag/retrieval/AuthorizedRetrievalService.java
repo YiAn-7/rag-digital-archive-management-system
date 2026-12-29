@@ -10,8 +10,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthorizedRetrievalService {
@@ -41,20 +43,24 @@ public class AuthorizedRetrievalService {
                 .filter(version -> requestedIds == null || requestedIds.contains(version.archiveId())).toList();
         if (scoped.isEmpty()) return List.of();
 
-        List<float[]> queryEmbeddings = embeddings.embed(List.of(question));
+        List<float[]> queryEmbeddings;
+        try { queryEmbeddings = embeddings.embed(List.of(question)); }
+        catch (RuntimeException exception) { throw unavailable("Embedding service is unavailable"); }
         if (queryEmbeddings == null || queryEmbeddings.size() != 1 || queryEmbeddings.get(0) == null
-                || queryEmbeddings.get(0).length == 0) throw new IllegalStateException("Question embedding is invalid");
+                || queryEmbeddings.get(0).length == 0) throw unavailable("Embedding service returned an invalid vector");
         var queryVector = new ArrayList<Float>(queryEmbeddings.get(0).length);
         for (float value : queryEmbeddings.get(0)) {
-            if (!Float.isFinite(value)) throw new IllegalStateException("Question embedding is invalid");
+            if (!Float.isFinite(value)) throw unavailable("Embedding service returned an invalid vector");
             queryVector.add(value);
         }
         var scopes = scoped.stream().map(version -> new VectorSearchFilter.ArchiveVersionScope(version.archiveId(), version.versionId())).toList();
-        List<VectorSearchHit> hits = vectors.search(queryVector, VectorSearchFilter.scoped(scopes), topK);
+        List<VectorSearchHit> hits;
+        try { hits = vectors.search(queryVector, VectorSearchFilter.scoped(scopes), topK); }
+        catch (RuntimeException exception) { throw unavailable("Vector search service is unavailable"); }
         Map<String, ArchiveAccessService.AuthorizedVersion> allowed = new HashMap<>();
         for (var version : scoped) allowed.put(key(version.archiveId(), version.versionId()), version);
         List<RetrievedEvidence> evidence = new ArrayList<>();
-        if (hits == null) return List.of();
+        if (hits == null) throw unavailable("Vector search service returned an invalid response");
         for (VectorSearchHit hit : hits) {
             if (hit == null) continue;
             var version = allowed.get(key(hit.archiveId(), hit.versionId()));
@@ -66,4 +72,5 @@ public class AuthorizedRetrievalService {
     }
 
     private String key(long archiveId, long versionId) { return archiveId + ":" + versionId; }
+    private ResponseStatusException unavailable(String reason) { return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, reason); }
 }

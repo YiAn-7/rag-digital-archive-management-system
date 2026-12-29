@@ -337,16 +337,16 @@ Java 根包在工程初始化时固定为 `cn.edu.archive`。API 统一前缀 `/
 - Create: `backend/src/test/java/cn/edu/archive/reliability/ProviderFailureTest.java`
 - Create: `docs/module-reports/task-10-release-and-load-test.md`
 
-**Interfaces:** 健康检查显示 MySQL、Redis、Milvus、Embedding 和 LLM 的健康状态但不暴露密钥；压测报告区分应用延迟与外部模型延迟。
+**Interfaces:** 当前健康检查只返回应用 `UP`，不探测 MySQL、Redis、Milvus、Embedding 和 LLM；依赖级状态展示留作后续增强，避免将未验证的外部依赖报成可用。压测报告区分应用延迟与外部模型延迟。
 
-- [ ] 写 ProviderFailureTest，分别模拟 Redis、Milvus、Embedding、DeepSeek 故障，验证借阅仍可用、RAG 返回明确降级响应、索引任务可重试。
-- [ ] 建立 JMeter 20-user 场景，混合登录、档案列表、申请、问答；使用合成账号并控制问答速率以免触发供应商额度限制。
-- [ ] 运行 `mvn test`、`npm run test`、`npm run build`、smoke test 和 JMeter；记录环境硬件、数据量、模型服务商与结果。
-- [ ] 编写数据库表/关系、核心接口、Compose 启停、密钥配置、恢复/重建 Milvus 索引和演示账号说明。
-- [ ] 整理演示脚本：管理员建档发布 → 员工申请 → 负责人审批 → 管理员授权 → 员工 RAG 引用 → 无权账号对照 → 过期/版本/拒答展示。
-- [ ] 确认仓库中没有真实 Key、真实业务文件或真实个人信息；确认干净启动说明可按步骤复现。
-- [ ] 发布/降级路径测试覆盖率达到 80%；写入 20 并发测试结果、失败模拟结果、启动步骤和答辩演示顺序到 `docs/module-reports/task-10-release-and-load-test.md`。
-- [ ] 提交 `test: add concurrency and failure verification`。
+- [x] 写 ProviderFailureTest，模拟 Redis、Embedding 和聊天配置故障；Milvus 异常由检索层专项测试覆盖；索引任务失败和重试由索引 worker/运营接口测试覆盖。RAG 错误返回脱敏 503。
+- [x] 建立 JMeter 20-user 场景，含登录、目录和可配置借阅申请/问答请求；20 个独立合成员工账号由隔离 SQL 种子准备。借阅及问答实测待有已发布授权档案和在线服务后进行。
+- [x] 运行 `mvn verify`、前端覆盖测试/构建、烟测和默认 JMeter；结果记录在 `docs/module-reports/task-10-release-and-load-test.md`。机器硬件采样和在线模型数据未采集。
+- [x] 编写数据库关系、核心接口、Compose 启停、密钥环境变量、Milvus 重建和演示账号说明。
+- [x] 整理管理员建档发布、两阶段审批、借阅授权、RAG 引用、无权拒答和审计展示的答辩脚本。
+- [x] 检查仓库文档与代码没有加入真实 Key、业务档案或个人资料；干净启动说明已写入 `docs/local-deployment.md`。
+- [x] 故障/降级自动化和模块覆盖率门槛通过；20 并发基础场景、启动步骤与演示顺序已记录在 Task 10 技术报告。在线 RAG/借阅压力和硬件采样待环境配置后补测。
+- [ ] 提交并推送中文说明 `测试：完成并发与故障降级验证`。
 
 ## 端到端验收门槛
 

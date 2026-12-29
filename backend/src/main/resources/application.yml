@@ -1,7 +1,8 @@
 spring:
   profiles:
     default: local
-    include: auth
+    group:
+      local: auth
   ai:
     model:
       chat: ${AI_CHAT_PROVIDER:none}
