@@ -10,3 +10,5 @@
 验证结果：后端 143 项测试通过，JaCoCo 全项目行 96.8%、分支 87.0%；Task 8 检索包分支 91.0%，回答包分支 96.2%。前端 38 项测试通过，覆盖率语句/行 100%、分支 94.57%、函数 93.75%；构建通过。
 
 本机演示地址：`http://127.0.0.1:5173/rag`。真实百炼/Milvus smoke test 仍待配置在线 Key 和 Docker 服务；本次浏览器自动化受当前环境限制，没有取得截图。
+
+GitHub：分支 `codex/archive-rag`，[Task 8 提交 02d6148](https://github.com/YiAn-7/rag-digital-archive-management-system/commit/02d6148c0a677c1c1042b43243c19f3ace89007b)。

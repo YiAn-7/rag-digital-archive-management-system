@@ -29,4 +29,4 @@
 
 ## GitHub
 
-Task 8 代码和中文汇报将在独立复核后推送；本报告不把未推送工作写成已上传。
+Task 8 已完成独立复核并推送到 `codex/archive-rag`：[提交 02d6148](https://github.com/YiAn-7/rag-digital-archive-management-system/commit/02d6148c0a677c1c1042b43243c19f3ace89007b)。
